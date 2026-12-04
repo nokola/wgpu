@@ -1096,7 +1096,7 @@ impl crate::Adapter for super::Adapter {
         let zeroes = vec![0u8; super::ZERO_BUFFER_SIZE];
         unsafe { gl.buffer_data_u8_slice(glow::COPY_READ_BUFFER, &zeroes, glow::STATIC_DRAW) };
 
-        // FanRust patch: one vertex attribute array always enabled on the
+        // turbogpu change: one vertex attribute array always enabled on the
         // one vertex array wgpu uses (`queue::enable_spare_vertex_attribute`
         // has the why), at the last location. GLES 3.0 guarantees 16.
         let spare_vertex_attribute =

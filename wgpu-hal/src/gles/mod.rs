@@ -302,13 +302,13 @@ struct AdapterShared {
     /// (this has been shown to be a significant enough overhead)
     max_msaa_samples: i32,
 
-    /// FanRust patch: framebuffers kept per render target (see
+    /// turbogpu change: framebuffers kept per render target (see
     /// `FramebufferCache`). Shared because the device deletes a texture's
     /// framebuffers when it deletes the texture. Lock the GL context first.
     framebuffers: Mutex<FramebufferCache>,
 }
 
-/// FanRust patch: one colour attachment of a cached framebuffer — a
+/// turbogpu change: one colour attachment of a cached framebuffer — a
 /// single-sample, single-layer, single-mip 2D texture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct FramebufferTarget {
@@ -319,10 +319,10 @@ struct FramebufferTarget {
     layer: u32,
 }
 
-/// FanRust patch: what a cached framebuffer has attached.
+/// turbogpu change: what a cached framebuffer has attached.
 type FramebufferKey = ArrayVec<FramebufferTarget, { crate::MAX_COLOR_ATTACHMENTS }>;
 
-/// FanRust patch: framebuffer objects kept per set of attachments, so a
+/// turbogpu change: framebuffer objects kept per set of attachments, so a
 /// render pass binds one instead of re-attaching its target to the one
 /// shared `draw_fbo`.
 ///
@@ -330,8 +330,7 @@ type FramebufferKey = ArrayVec<FramebufferTarget, { crate::MAX_COLOR_ATTACHMENTS
 /// re-attaches the target for every pass, and the driver re-checks the
 /// framebuffer each time: on the OnePlus A0001 (Adreno 330) a smudge stamp
 /// is one pass, and with this cache a smudge stroke drew 1.5x as many frames
-/// (the GPU jobs per stroke did not change; FanRust
-/// docs/todo-perf-smudge.md PS13).
+/// (the GPU jobs per stroke did not change).
 ///
 /// A GL name is reused once its object is deleted, so `Device::destroy_texture`
 /// deletes every framebuffer that names the texture before a new texture can
@@ -354,7 +353,7 @@ struct CachedFramebuffer {
     draw_buffers: Option<u8>,
 }
 
-/// FanRust patch: the command buffers `Queue::submit` replayed, ever. The
+/// turbogpu change: the command buffers `Queue::submit` replayed, ever. The
 /// app's `GPU-JOBS` bench diffs it around each burst (wgpu-core records a
 /// render pass as two, which is what made a pass cost two extra GPU jobs on
 /// the OnePlus A0001 — `Queue::reset_state`).
@@ -363,7 +362,7 @@ pub static COMMAND_BUFFERS_REPLAYED: AtomicU32 = AtomicU32::new(0);
 /// Framebuffers kept before the least recently used one is deleted. Past
 /// the cap every pass on a target not in the cache creates a framebuffer
 /// and deletes another, slower than the re-attach road, so the cap sits
-/// well above the render targets one frame of FanRust draws to (canvas
+/// well above the render targets one frame of a paint app draws to (canvas
 /// sectors, mask tiles, smudge windows, scratches).
 const FRAMEBUFFER_CACHE_CAP: usize = 256;
 
@@ -417,8 +416,7 @@ impl FramebufferCache {
     /// framebuffer already has `count`. Records `count` as set otherwise.
     ///
     /// Needed because wgpu sets it at every pass, and on the OnePlus A0001
-    /// (Adreno 330) that cost a pass one more GPU job (FanRust
-    /// docs/todo-perf-smudge.md PS13).
+    /// (Adreno 330) that cost a pass one more GPU job.
     fn draw_buffers_already_set(&mut self, count: u8) -> bool {
         let Some(i) = self.bound_entry else { return false };
         if self.entries[i].draw_buffers == Some(count) {
@@ -530,7 +528,7 @@ pub struct Queue {
     temp_query_results: Mutex<Vec<u64>>,
     draw_buffer_count: AtomicU8,
     current_index_buffer: Mutex<Option<glow::Buffer>>,
-    /// FanRust patch: the vertex attribute location kept enabled on
+    /// turbogpu change: the vertex attribute location kept enabled on
     /// `zero_buffer` between a pipeline's uses of it
     /// (`queue::enable_spare_vertex_attribute`).
     spare_vertex_attribute: u32,
@@ -542,7 +540,7 @@ impl Drop for Queue {
         unsafe { self.shared.framebuffers.lock().clear(gl) };
         unsafe { gl.delete_framebuffer(self.draw_fbo) };
         unsafe { gl.delete_framebuffer(self.copy_fbo) };
-        // FanRust patch: the spare attribute reads `zero_buffer`; no enabled
+        // turbogpu change: the spare attribute reads `zero_buffer`; no enabled
         // array may name a deleted buffer.
         unsafe { gl.disable_vertex_attrib_array(self.spare_vertex_attribute) };
         unsafe { gl.delete_buffer(self.zero_buffer) };
@@ -1159,7 +1157,7 @@ enum Command {
     ResetFramebuffer {
         is_default: bool,
     },
-    /// FanRust patch: bind the kept framebuffer for these attachments
+    /// turbogpu change: bind the kept framebuffer for these attachments
     /// (`FramebufferCache`), then the same state reset as `ResetFramebuffer`.
     BindCachedFramebuffer {
         key: FramebufferKey,
@@ -1264,7 +1262,7 @@ enum Command {
     },
 }
 
-/// FanRust patch: `label` with a zero byte after it, for a GL debug call
+/// turbogpu change: `label` with a zero byte after it, for a GL debug call
 /// (`glPushDebugGroup`, `glObjectLabel`, ...). Those calls take a length,
 /// and wgpu passes the label's own, but some Adreno drivers copy the label
 /// with `strlcpy`, which reads until a zero byte whatever the length. A Rust
@@ -1280,14 +1278,14 @@ fn zero_terminated(label: &str) -> String {
     terminated
 }
 
-/// FanRust patch: the label inside a `zero_terminated` string.
+/// turbogpu change: the label inside a `zero_terminated` string.
 fn without_zero(terminated: &str) -> &str {
     terminated.strip_suffix('\0').unwrap_or(terminated)
 }
 
 #[derive(Default)]
 pub struct CommandBuffer {
-    /// FanRust patch: `zero_terminated`.
+    /// turbogpu change: `zero_terminated`.
     label: Option<String>,
     commands: Vec<Command>,
     data_bytes: Vec<u8>,

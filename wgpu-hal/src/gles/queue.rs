@@ -19,7 +19,7 @@ fn to_debug_str(s: &str) -> &str {
     // the string but some implementations will try to access the ptr even if the
     // length is 0.
     if s.is_empty() {
-        // FanRust patch: with the zero byte after it, like every other text
+        // turbogpu change: with the zero byte after it, like every other text
         // a debug call gets — see `super::zero_terminated`.
         super::without_zero("<empty>\0")
     } else {
@@ -27,17 +27,17 @@ fn to_debug_str(s: &str) -> &str {
     }
 }
 
-/// FanRust patch: enables vertex attribute `location` on the bound vertex
+/// turbogpu change: enables vertex attribute `location` on the bound vertex
 /// array, reading `buffer`'s first vec4 for every vertex and instance (a
 /// divisor no instance count reaches). Leaves no `ARRAY_BUFFER` bound.
 ///
-/// Needed because a draw with no enabled attribute array — every FanRust
-/// draw builds its quad from the vertex index — makes the OnePlus A0001's
+/// Needed because a draw with no enabled attribute array — a draw that
+/// builds its quad from the vertex index — makes the OnePlus A0001's
 /// Adreno driver write "No vertex attrib is enabled in a draw call!" to
-/// the log, 25-40 lines a frame from the drawing thread (FanRust
-/// docs/todo-perf-smudge.md PS34). Set at device open on the last location
-/// and again whenever a pipeline that used that location lets go of it
-/// (`C::UnsetVertexAttribute`), so a pipeline may use every location.
+/// the log, 25-40 lines a frame from the drawing thread. Set at device
+/// open on the last location and again whenever a pipeline that used that
+/// location lets go of it (`C::UnsetVertexAttribute`), so a pipeline may
+/// use every location.
 ///
 /// On GLES 3.1+ `glVertexAttribPointer` also points vertex buffer binding
 /// `location` at `buffer`; wgpu binds a pipeline's vertex buffers again in
@@ -102,7 +102,7 @@ impl super::Queue {
         unsafe { gl.disable(glow::BLEND) };
         unsafe { gl.disable(glow::CULL_FACE) };
         unsafe { gl.draw_buffers(&[glow::COLOR_ATTACHMENT0 + draw_buffer]) };
-        // FanRust patch: the kept framebuffer's draw-buffer record is stale
+        // turbogpu change: the kept framebuffer's draw-buffer record is stale
         // from here (`FramebufferCache::draw_buffers_already_set`).
         self.shared.framebuffers.lock().forget_draw_buffers_of_bound();
         unsafe { gl.draw_arrays(glow::TRIANGLES, 0, 3) };
@@ -119,11 +119,11 @@ impl super::Queue {
 
     unsafe fn reset_state(&self, gl: &glow::Context, first_of_submit: bool) {
         unsafe { gl.use_program(None) };
-        // FanRust patch: framebuffer 0 only at a submit's start (for state
+        // turbogpu change: framebuffer 0 only at a submit's start (for state
         // changed outside wgpu). wgpu-core records every render pass as two
         // command buffers, and on the OnePlus A0001 (Adreno 330) each bind
         // of framebuffer 0 ended a GPU job: an empty pass cost 2 jobs, a
-        // smudge stamp 3 (FanRust docs/todo-perf-smudge.md PS13). No command
+        // smudge stamp 3. No command
         // needs framebuffer 0 bound: a pass binds its own and a copy reads
         // through `copy_fbo`.
         if first_of_submit {
@@ -1462,7 +1462,7 @@ impl super::Queue {
             }
             C::UnsetVertexAttribute(location) => {
                 if location == self.spare_vertex_attribute {
-                    // FanRust patch: a pipeline used the spare location;
+                    // turbogpu change: a pipeline used the spare location;
                     // it goes back to the always-enabled array.
                     unsafe {
                         enable_spare_vertex_attribute(gl, self.zero_buffer, location)

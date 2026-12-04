@@ -80,7 +80,7 @@ impl super::CommandBuffer {
         self.queries.clear();
     }
 
-    /// FanRust patch: a zero byte follows the marker in `data_bytes`, outside
+    /// turbogpu change: a zero byte follows the marker in `data_bytes`, outside
     /// the returned range — see `super::zero_terminated` for why.
     fn add_marker(&mut self, marker: &str) -> Range<u32> {
         let start = self.data_bytes.len() as u32;
@@ -262,7 +262,7 @@ impl super::CommandEncoder {
     }
 }
 
-/// FanRust patch: the kept-framebuffer key of a pass whose attachments are
+/// turbogpu change: the kept-framebuffer key of a pass whose attachments are
 /// all plain — colour only, single-sample, no resolve, each a single-mip,
 /// single-layer 2D texture. `None` for anything else, which keeps the
 /// original re-attach road (`super::FramebufferCache`).
@@ -595,7 +595,7 @@ impl crate::CommandEncoder for super::CommandEncoder {
                     .push(C::ResetFramebuffer { is_default: true });
             }
             _ if cached_key.is_some() => {
-                // FanRust patch: bind the kept framebuffer for these
+                // turbogpu change: bind the kept framebuffer for these
                 // attachments instead of re-attaching them to `draw_fbo`
                 // (`super::FramebufferCache`).
                 let key = cached_key.take().expect("checked above");
@@ -1407,7 +1407,7 @@ impl crate::CommandEncoder for super::CommandEncoder {
     }
 }
 
-/// FanRust patch: pins the zero byte after every debug text (see
+/// turbogpu change: pins the zero byte after every debug text (see
 /// `super::zero_terminated`).
 #[cfg(test)]
 mod tests {

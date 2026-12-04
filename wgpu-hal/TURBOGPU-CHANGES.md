@@ -1,21 +1,21 @@
-# FanRust patches to wgpu-hal 30.0.1
+# turbogpu's changes to wgpu-hal 30.0.1
 
-The branch `fanrust-30.0.1` of `nokola/wgpu` is the wgpu `v30.0.1` release
-plus one commit per change below. FanRust uses its `wgpu-hal` through
-`[patch.crates-io]`, pinned to a commit of this branch, so every build uses
-the same code. All the changes are in the GL backend
-(`wgpu-hal/src/gles/`); Vulkan and the other backends are untouched. Every
-change is marked `FanRust patch` in the code. Why they exist, with the
-numbers: `docs/todo-perf-smudge.md` PS13, PS33, PS34 in FanRust (the
-OnePlus A0001, Adreno 330, GLES 3.0).
+turbogpu is the wgpu `v30.0.1` release plus the changes below, published as
+`turbogpu`, `turbogpu-core`, `turbogpu-hal` and the
+`turbogpu-core-deps-*` helpers (the crates that name wgpu-hal). All the
+changes are in the GL backend (`wgpu-hal/src/gles/`); Vulkan and the other
+backends are untouched. Every change is marked `turbogpu change` in the
+code. They were measured and seen on phones: most on the OnePlus A0001
+(Adreno 330, GLES 3.0), the crashes on the phones each change names.
 
-To see the changes: `git log v30.0.1..fanrust-30.0.1` (one commit each), or
-`git diff v30.0.1 -- wgpu-hal`.
+To see the changes: `git log v30.0.1..` on the branch `fanrust-30.0.1` of
+`nokola/wgpu` (one commit each; the branch keeps the name it had before
+turbogpu), or `git diff v30.0.1 -- wgpu-hal`.
 
-On a new wgpu release: branch `fanrust-<version>` from the release tag,
-re-apply these commits (drop any wgpu has taken), run the checks at the
-end, tag the result and move FanRust's pin to it. Never force-push over a
-pinned commit: an old FanRust release must still build.
+On a new wgpu release: a new branch from the release tag, these commits
+applied again (drop any wgpu has taken), the checks at the end run, the
+result tagged and published. Never force-push over a tagged commit: an app
+pinned to it must still build.
 
 ## The changes
 
@@ -61,12 +61,12 @@ pinned commit: an old FanRust release must still build.
    any other thread waits for the hold to end.
    - Assumes: the holder never waits for another thread that uses wgpu
      while it holds. A thread that waits logs a warning after 250 ms and
-     panics after 6 s with a message naming `hold_current`. FanRust holds
-     only in the shell's frame (`GlFrameHold`) and not while the blit
-     pipelines compile on their thread.
+     panics after 6 s with a message naming `hold_current`. Hold only from
+     a frame's acquire to its present, and not while a thread that builds
+     pipelines runs.
    - Assumes: `Instance::create_surface` and adapter enumeration (they make
      the context current on their own) do not run on another thread while
-     a hold is on. In FanRust they run on the main thread, outside frames.
+     a hold is on: run them on the holding thread, outside frames.
    - Self-heals: a `lock` on the holding thread that finds the context no
      longer current (a failed present, a new surface) makes it current
      again.
@@ -92,7 +92,8 @@ pinned commit: an old FanRust release must still build.
      30.0.1: `open` creates and binds the only one).
 
 6. **A replay counter** (`mod.rs` `COMMAND_BUFFERS_REPLAYED`): command
-   buffers `Queue::submit` replayed, read by FanRust's `GPU-JOBS` bench.
+   buffers `Queue::submit` replayed, for a bench that counts the GPU jobs
+   each call costs.
 
 7. **Present lets go of the context after a failed swap** (`egl.rs`
    `Surface::present`). Upstream returned on a `swap_buffers` error with
@@ -115,31 +116,32 @@ pinned commit: an old FanRust release must still build.
    copies it with `strlcpy`, which reads on to a zero byte whatever the
    length. Rust text has none after it, so the copy ran past the label and
    the app crashed in `strlcpy` under `libGLESv2_adreno.so` when it reached
-   unmapped memory (Play, Fantasia Painter 57, from `Queue::submit`). The
+   unmapped memory (an app's crash report on Play, from `Queue::submit`). The
    length passed is still the text's own; the zero byte only stops the
    overread.
    - Also: the shader label (`compile_shader`) now asks `DEBUG_FNS` like
      every other label; upstream asked only `supports_debug`, so
      `GlDebugFns::Disabled` still labelled shaders.
    - Pinned by `command.rs` tests `marker_is_followed_by_a_zero_byte` and
-     `label_round_trips_with_a_zero_byte` (`cargo test -p wgpu-hal
+     `label_round_trips_with_a_zero_byte` (`cargo test -p turbogpu-hal
      --features gles --lib gles::`).
    - Re-check on a wgpu upgrade: `grep -n "object_label\|push_debug_group\|debug_message_insert"`
      in `src/gles/` — every call goes through `object_label` /
      `add_marker` / `zero_terminated`.
-   - FanRust's store bundles also turn the debug calls off altogether
-     (`GlDebugFns::Disabled`, `imaging_wgpu::headless` STORE_BUILD); this
-     change covers the dev builds, which keep the names for GPU captures.
+   - An app's release builds can also turn the debug calls off altogether
+     (`GlDebugFns::Disabled`); this change covers the builds that keep the
+     names for GPU captures.
 
 ## Checking after any change here or a wgpu upgrade
 
-All run in FanRust, with its `[patch.crates-io]` pointing at the new commit.
+Run in an app that draws with turbogpu, on the new commit:
 
-- PC: `cargo test -p imaging_wgpu`, and again with `WGPU_BACKEND=gl` (the
-  GL backend through WGL; `hold_current` is a no-op there).
-- OnePlus A0001: `scripts\build.ps1 -GpuFixture -AllAbi`, deploy, every
-  `GPU-FIXTURE` stage OK. Then `python scripts/perf_jobs_bench.py <label>`
-  (jobs per call; the numbers to compare against are in
-  todo-perf-smudge.md PS13 / PS33) and `perf_stroke_atrace.py` on a smudge.
+- PC: the app's GPU tests, and again with `WGPU_BACKEND=gl` (the GL
+  backend through WGL; `hold_current` is a no-op there).
+- `cargo test -p turbogpu-hal --features gles --lib gles::`.
+- OnePlus A0001 (Adreno 330): a GPU fixture that draws every stage the app
+  uses and reads each back; a bench of the GPU jobs each call costs, from a
+  kernel trace, against the numbers before the change; a paint stroke
+  traced.
 - The driver's log line: during a stroke, `adb logcat | grep -c
   validate_vertex_attrib_state` stays 0.
