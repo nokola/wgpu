@@ -1,11 +1,11 @@
 [package]
-name = "wgpu-core-deps-wasm"
+name = "turbogpu-core-deps-wasm"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
-description = "Feature unification helper crate for the WebAssembly platform"
-homepage.workspace = true
-repository.workspace = true
+description = "Feature unification helper crate for the WebAssembly platform, for turbogpu"
+homepage = "https://github.com/nokola/wgpu"
+repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
 license.workspace = true
 readme = "README.md"

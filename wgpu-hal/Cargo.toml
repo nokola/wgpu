@@ -1,11 +1,11 @@
 [package]
-name = "wgpu-hal"
+name = "turbogpu-hal"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
-description = "Hardware abstraction layer for wgpu, the cross-platform, safe, pure-rust graphics API"
-homepage.workspace = true
-repository.workspace = true
+description = "wgpu-hal 30.0.1 with changes to its GL backend (TURBOGPU-CHANGES.md), for turbogpu"
+homepage = "https://github.com/nokola/wgpu"
+repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
 license.workspace = true
 
@@ -41,6 +41,9 @@ unexpected_cfgs = { level = "warn", check-cfg = [
 ] }
 
 [lib]
+# The library keeps wgpu's own name: code that takes turbogpu writes
+# `use wgpu_hal::..` as with wgpu.
+name = "wgpu_hal"
 
 [features]
 ########################

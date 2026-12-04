@@ -1054,8 +1054,8 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.18",
  "tokio",
- "wgpu-core",
- "wgpu-types",
+ "turbogpu-core",
+ "wgpu-types 30.0.1",
 ]
 
 [[package]]
@@ -1284,7 +1284,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8502ca11bf13d10e518a180e12787b3630dcd75b3648251fdbe5e748cba28fa"
 dependencies = [
  "exhaust-macros",
- "itertools 0.13.0",
+ "itertools 0.14.0",
  "mutants",
 ]
 
@@ -2357,7 +2357,7 @@ dependencies = [
  "libm",
  "log",
  "naga-test",
- "naga-types",
+ "naga-types 30.0.1",
  "num-traits",
  "once_cell",
  "petgraph 0.8.3",
@@ -2374,6 +2374,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "naga"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd0dd362bf26c0ffdd143df6da66a25d287e196eff482f117771010b207ad163"
+dependencies = [
+ "arrayvec",
+ "bit-set 0.10.0",
+ "bitflags 2.13.0",
+ "cfg-if",
+ "cfg_aliases",
+ "codespan-reporting",
+ "half",
+ "hashbrown 0.17.1",
+ "indexmap",
+ "libm",
+ "log",
+ "naga-types 30.0.2",
+ "num-traits",
+ "once_cell",
+ "rustc-hash 1.1.0",
+ "spirv",
+ "thiserror 2.0.18",
+ "unicode-ident",
+]
+
+[[package]]
 name = "naga-cli"
 version = "30.0.1"
 dependencies = [
@@ -2383,7 +2409,7 @@ dependencies = [
  "codespan-reporting",
  "env_logger",
  "log",
- "naga",
+ "naga 30.0.1",
 ]
 
 [[package]]
@@ -2393,7 +2419,7 @@ dependencies = [
  "arbitrary",
  "cfg_aliases",
  "libfuzzer-sys",
- "naga",
+ "naga 30.0.1",
 ]
 
 [[package]]
@@ -2401,7 +2427,7 @@ name = "naga-test"
 version = "30.0.1"
 dependencies = [
  "bitflags 2.13.0",
- "naga",
+ "naga 30.0.1",
  "ron",
  "serde",
  "serde_json",
@@ -2418,6 +2444,18 @@ dependencies = [
  "indexmap",
  "rustc-hash 1.1.0",
  "serde",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "naga-types"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "14474170feb673cfb18b3565111a9869797cc1d290fb9ec969c53f5e1e231c6d"
+dependencies = [
+ "hashbrown 0.17.1",
+ "indexmap",
+ "rustc-hash 1.1.0",
  "thiserror 2.0.18",
 ]
 
@@ -3090,8 +3128,8 @@ dependencies = [
  "raw-window-handle",
  "ron",
  "serde",
- "wgpu-core",
- "wgpu-types",
+ "turbogpu-core",
+ "wgpu-types 30.0.1",
  "winit",
 ]
 
@@ -4177,6 +4215,159 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
+name = "turbogpu"
+version = "30.0.1"
+dependencies = [
+ "arrayvec",
+ "bitflags 2.13.0",
+ "bytemuck",
+ "cfg-if",
+ "cfg_aliases",
+ "document-features",
+ "hashbrown 0.17.1",
+ "js-sys",
+ "log",
+ "naga 30.0.1",
+ "parking_lot",
+ "portable-atomic",
+ "profiling",
+ "raw-window-handle",
+ "smallvec",
+ "static_assertions",
+ "turbogpu-core",
+ "turbogpu-hal",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu-types 30.0.1",
+]
+
+[[package]]
+name = "turbogpu-core"
+version = "30.0.1"
+dependencies = [
+ "arrayvec",
+ "bit-set 0.10.0",
+ "bit-vec 0.9.1",
+ "bitflags 2.13.0",
+ "bytemuck",
+ "cfg_aliases",
+ "document-features",
+ "hashbrown 0.17.1",
+ "indexmap",
+ "log",
+ "macro_rules_attribute",
+ "naga 30.0.1",
+ "naga-types 30.0.1",
+ "once_cell",
+ "parking_lot",
+ "portable-atomic",
+ "profiling",
+ "raw-window-handle",
+ "ron",
+ "rustc-hash 1.1.0",
+ "serde",
+ "smallvec",
+ "thiserror 2.0.18",
+ "turbogpu-core-deps-apple",
+ "turbogpu-core-deps-emscripten",
+ "turbogpu-core-deps-wasm",
+ "turbogpu-core-deps-windows-linux-android",
+ "turbogpu-hal",
+ "wgpu-naga-bridge 30.0.1",
+ "wgpu-types 30.0.1",
+]
+
+[[package]]
+name = "turbogpu-core-deps-apple"
+version = "30.0.1"
+dependencies = [
+ "turbogpu-hal",
+]
+
+[[package]]
+name = "turbogpu-core-deps-emscripten"
+version = "30.0.1"
+dependencies = [
+ "turbogpu-hal",
+]
+
+[[package]]
+name = "turbogpu-core-deps-wasm"
+version = "30.0.1"
+dependencies = [
+ "turbogpu-hal",
+]
+
+[[package]]
+name = "turbogpu-core-deps-windows-linux-android"
+version = "30.0.1"
+dependencies = [
+ "turbogpu-hal",
+]
+
+[[package]]
+name = "turbogpu-hal"
+version = "30.0.1"
+dependencies = [
+ "android_system_properties",
+ "arrayvec",
+ "ash",
+ "bit-set 0.10.0",
+ "bitflags 2.13.0",
+ "block2 0.6.2",
+ "bytemuck",
+ "cfg-if",
+ "cfg_aliases",
+ "drm",
+ "env_logger",
+ "glam",
+ "glow",
+ "glutin",
+ "glutin-winit",
+ "glutin_wgl_sys",
+ "gpu-allocator",
+ "hashbrown 0.17.1",
+ "js-sys",
+ "khronos-egl",
+ "libc",
+ "libloading",
+ "log",
+ "mach-dxcompiler-rs",
+ "naga 30.0.1",
+ "naga-types 30.0.1",
+ "ndk-sys",
+ "objc2 0.6.4",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "once_cell",
+ "ordered-float",
+ "parking_lot",
+ "portable-atomic",
+ "portable-atomic-util",
+ "profiling",
+ "range-alloc",
+ "raw-window-handle",
+ "raw-window-metal",
+ "renderdoc-sys",
+ "smallvec",
+ "static_assertions",
+ "thiserror 2.0.18",
+ "wasm-bindgen",
+ "wayland-sys",
+ "web-sys",
+ "wgpu-naga-bridge 30.0.1",
+ "wgpu-types 30.0.1",
+ "windows",
+ "windows-core",
+ "windows-result",
+ "winit",
+]
+
+[[package]]
 name = "typeid"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4612,7 +4803,9 @@ dependencies = [
 
 [[package]]
 name = "wgpu"
-version = "30.0.1"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "146fc3d654250e6207921a66c87534c621bc886c70df83dcf466c1d66813810e"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.0",
@@ -4623,7 +4816,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "js-sys",
  "log",
- "naga",
+ "naga 30.0.2",
  "parking_lot",
  "portable-atomic",
  "profiling",
@@ -4635,7 +4828,7 @@ dependencies = [
  "web-sys",
  "wgpu-core",
  "wgpu-hal",
- "wgpu-types",
+ "wgpu-types 30.0.2",
 ]
 
 [[package]]
@@ -4645,7 +4838,7 @@ dependencies = [
  "anyhow",
  "bincode 2.0.1",
  "bytemuck",
- "naga",
+ "naga 30.0.1",
  "naga-test",
  "nanorand",
  "pico-args",
@@ -4656,7 +4849,7 @@ dependencies = [
  "serde_json",
  "termcolor",
  "tracy-client",
- "wgpu",
+ "turbogpu",
 ]
 
 [[package]]
@@ -4665,7 +4858,7 @@ version = "0.0.0"
 dependencies = [
  "env_logger",
  "pollster",
- "wgpu",
+ "turbogpu",
  "winit",
 ]
 
@@ -4675,13 +4868,15 @@ version = "0.0.0"
 dependencies = [
  "env_logger",
  "pollster",
- "wgpu",
+ "turbogpu",
  "winit",
 ]
 
 [[package]]
 name = "wgpu-core"
-version = "30.0.1"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad661da2ee99f208c30090b585284b2ab5b8bf2358ddf2d2215592808ec62f1a"
 dependencies = [
  "arrayvec",
  "bit-set 0.10.0",
@@ -4693,52 +4888,47 @@ dependencies = [
  "hashbrown 0.17.1",
  "indexmap",
  "log",
- "macro_rules_attribute",
- "naga",
- "naga-types",
+ "naga 30.0.2",
+ "naga-types 30.0.2",
  "once_cell",
  "parking_lot",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
- "ron",
  "rustc-hash 1.1.0",
- "serde",
  "smallvec",
  "thiserror 2.0.18",
  "wgpu-core-deps-apple",
  "wgpu-core-deps-emscripten",
- "wgpu-core-deps-wasm",
  "wgpu-core-deps-windows-linux-android",
  "wgpu-hal",
- "wgpu-naga-bridge",
- "wgpu-types",
+ "wgpu-naga-bridge 30.0.2",
+ "wgpu-types 30.0.2",
 ]
 
 [[package]]
 name = "wgpu-core-deps-apple"
-version = "30.0.1"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d3f2f24aee039ffe9ef527300daf6b7428c58edeefdaa1700f4fa0fd754df16"
 dependencies = [
  "wgpu-hal",
 ]
 
 [[package]]
 name = "wgpu-core-deps-emscripten"
-version = "30.0.1"
-dependencies = [
- "wgpu-hal",
-]
-
-[[package]]
-name = "wgpu-core-deps-wasm"
-version = "30.0.1"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "55ccf093bd215ae9dc4f96df293e675513ac1f2569f8293a2911cc34ca3505d1"
 dependencies = [
  "wgpu-hal",
 ]
 
 [[package]]
 name = "wgpu-core-deps-windows-linux-android"
-version = "30.0.1"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1331b08fa2362c5d454eccc4448e6e4f01eccfea569a00e310adbfc4415f2bdc"
 dependencies = [
  "wgpu-hal",
 ]
@@ -4809,18 +4999,20 @@ dependencies = [
  "obj",
  "png",
  "pollster",
+ "turbogpu",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
  "web-time",
- "wgpu",
  "wgpu-test",
  "winit",
 ]
 
 [[package]]
 name = "wgpu-hal"
-version = "30.0.1"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a57452fe453658e141aafdb09de1028afa498805fab518238ddf372a518813ff"
 dependencies = [
  "android_system_properties",
  "arrayvec",
@@ -4831,12 +5023,7 @@ dependencies = [
  "bytemuck",
  "cfg-if",
  "cfg_aliases",
- "drm",
- "env_logger",
- "glam",
  "glow",
- "glutin",
- "glutin-winit",
  "glutin_wgl_sys",
  "gpu-allocator",
  "hashbrown 0.17.1",
@@ -4845,9 +5032,8 @@ dependencies = [
  "libc",
  "libloading",
  "log",
- "mach-dxcompiler-rs",
- "naga",
- "naga-types",
+ "naga 30.0.2",
+ "naga-types 30.0.2",
  "ndk-sys",
  "objc2 0.6.4",
  "objc2-core-foundation",
@@ -4871,12 +5057,11 @@ dependencies = [
  "wasm-bindgen",
  "wayland-sys",
  "web-sys",
- "wgpu-naga-bridge",
- "wgpu-types",
+ "wgpu-naga-bridge 30.0.2",
+ "wgpu-types 30.0.2",
  "windows",
  "windows-core",
  "windows-result",
- "winit",
 ]
 
 [[package]]
@@ -4892,7 +5077,7 @@ dependencies = [
  "pollster",
  "serde",
  "serde_json",
- "wgpu",
+ "turbogpu",
 ]
 
 [[package]]
@@ -4908,8 +5093,18 @@ dependencies = [
 name = "wgpu-naga-bridge"
 version = "30.0.1"
 dependencies = [
- "naga",
- "wgpu-types",
+ "naga 30.0.1",
+ "wgpu-types 30.0.1",
+]
+
+[[package]]
+name = "wgpu-naga-bridge"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44a62ead68aad7cd40ac9e2cd2b8ec64f32dfbad2765f429b9fb74b8b735869f"
+dependencies = [
+ "naga 30.0.2",
+ "wgpu-types 30.0.2",
 ]
 
 [[package]]
@@ -4934,7 +5129,7 @@ dependencies = [
  "js-sys",
  "libtest-mimic",
  "log",
- "naga",
+ "naga 30.0.1",
  "nanorand",
  "nv-flip",
  "parking_lot",
@@ -4946,15 +5141,15 @@ dependencies = [
  "serde_json",
  "strum 0.28.0",
  "trybuild",
+ "turbogpu",
+ "turbogpu-core",
+ "turbogpu-hal",
  "ureq",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
- "wgpu",
- "wgpu-core",
- "wgpu-hal",
  "wgpu-macros",
- "wgpu-types",
+ "wgpu-types 30.0.1",
 ]
 
 [[package]]
@@ -4967,10 +5162,26 @@ dependencies = [
  "hashbrown 0.17.1",
  "js-sys",
  "log",
- "naga-types",
+ "naga-types 30.0.1",
  "raw-window-handle",
  "serde",
  "serde_json",
+ "static_assertions",
+ "web-sys",
+]
+
+[[package]]
+name = "wgpu-types"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9f6ee0bd50f5ab79fb8c25e3f33afb27126f034af4ba5909c7a0967058659e6"
+dependencies = [
+ "bitflags 2.13.0",
+ "bytemuck",
+ "js-sys",
+ "log",
+ "naga-types 30.0.2",
+ "raw-window-handle",
  "static_assertions",
  "web-sys",
 ]

@@ -1,11 +1,11 @@
 [package]
-name = "wgpu-core-deps-emscripten"
+name = "turbogpu-core-deps-emscripten"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
-description = "Feature unification helper crate for the Emscripten platform"
-homepage.workspace = true
-repository.workspace = true
+description = "Feature unification helper crate for the Emscripten platform, for turbogpu"
+homepage = "https://github.com/nokola/wgpu"
+repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
 license.workspace = true
 readme = "README.md"

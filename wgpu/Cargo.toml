@@ -1,14 +1,14 @@
 [package]
-name = "wgpu"
+name = "turbogpu"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
-description = "Cross-platform, safe, pure-rust graphics API"
-homepage.workspace = true
-repository.workspace = true
+description = "wgpu 30.0.1 with changes to its GL backend: fewer GPU jobs a frame, and two crashes fixed, seen on Android phones"
+homepage = "https://github.com/nokola/wgpu"
+repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
 license.workspace = true
-readme = "../README.md"
+readme = "README.md"
 exclude = ["Cargo.lock"]
 
 # Override the workspace's `rust-version` key. `wgpu` and its dependencies
@@ -32,6 +32,9 @@ targets = [
 ignored = ["cfg_aliases"]
 
 [lib]
+# The library keeps wgpu's own name: code that takes turbogpu writes
+# `use wgpu::..` as with wgpu.
+name = "wgpu"
 
 [features]
 default = [

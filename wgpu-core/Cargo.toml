@@ -1,11 +1,11 @@
 [package]
-name = "wgpu-core"
+name = "turbogpu-core"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
-description = "Core implementation logic of wgpu, the cross-platform, safe, pure-rust graphics API"
-homepage.workspace = true
-repository.workspace = true
+description = "wgpu-core 30.0.1 for turbogpu (wgpu with changes to its GL backend)"
+homepage = "https://github.com/nokola/wgpu"
+repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
 license.workspace = true
 
@@ -34,6 +34,9 @@ missing_debug_implementations = "warn"
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(wgpu_validate_locks)'] }
 
 [lib]
+# The library keeps wgpu's own name: code that takes turbogpu writes
+# `use wgpu_core::..` as with wgpu.
+name = "wgpu_core"
 
 [features]
 #! See documentation for the `wgpu` crate for more in-depth information on these features.
