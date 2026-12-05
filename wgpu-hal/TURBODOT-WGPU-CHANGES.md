@@ -12,14 +12,21 @@ To see the changes: `git diff v31.0.1 -- wgpu-hal` on the branch
 `turbodot-wgpu-31.0.1` of `nokola/wgpu`, a fork of wgpu. Each change was
 made as one commit on wgpu 30.0.1 (`git log v30.0.1..turbodot-wgpu-30.0.1`);
 wgpu 31.0.1 was merged in after, and what a change needed to fit 31 is in
-that merge commit.
+that merge commit. wgpu's trunk was merged in after that (`a57e00514`),
+which changed only `CHANGELOG.md`. Once a trunk merge changes `wgpu-hal`,
+the diff against the tag shows wgpu's own later changes too: diff against
+the trunk commit merged in instead (`git diff a57e00514^2 -- wgpu-hal`).
 
-On a new wgpu release: a new branch `turbodot-wgpu-<version>` from the
-last one, the release tag merged in (`git merge v<version>`), every change
-kept through the conflicts (drop any wgpu has taken), the "Re-check on a
-wgpu upgrade" items below and the checks at the end run, the result tagged
-and published. Never force-push over a tagged commit: an app pinned to it
-must still build.
+Taking wgpu's changes, from a release tag or from trunk, is decided case by
+case: first read what would come in (`git log HEAD..<tag or trunk>`,
+`git diff --stat HEAD...<tag or trunk>`), then take it when it is safe for
+the changes below, or fit the changes to it. A new release goes on a new
+branch `turbodot-wgpu-<version>` from the last one, its tag merged in
+(`git merge v<version>`); trunk merges into the branch it comes after.
+Every change is kept through the conflicts (drop any wgpu has taken), the
+"Re-check on a wgpu upgrade" items below and the checks at the end run
+before a publish, and the result is tagged and published. Never force-push
+over a tagged commit: an app pinned to it must still build.
 
 To send a change to wgpu: a pull request takes the change's own commit onto
 wgpu's trunk, with what the merge commits changed in it, without its

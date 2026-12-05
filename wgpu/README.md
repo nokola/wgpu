@@ -34,7 +34,7 @@ own copy, and its types are not turbodot-wgpu's.
 
 turbodot-wgpu 31.0.1 is built on wgpu 31.0.1, and turbodot-wgpu 30.0.1
 on wgpu 30.0.1. A later change on the same wgpu release raises the last
-number.
+number, a fix taken from wgpu's trunk included.
 
 ## License
 
