@@ -302,13 +302,13 @@ struct AdapterShared {
     /// (this has been shown to be a significant enough overhead)
     max_msaa_samples: i32,
 
-    /// turbogpu change: framebuffers kept per render target (see
+    /// turbodot-wgpu change: framebuffers kept per render target (see
     /// `FramebufferCache`). Shared because the device deletes a texture's
     /// framebuffers when it deletes the texture. Lock the GL context first.
     framebuffers: Mutex<FramebufferCache>,
 }
 
-/// turbogpu change: one colour attachment of a cached framebuffer — a
+/// turbodot-wgpu change: one colour attachment of a cached framebuffer — a
 /// single-sample, single-layer, single-mip 2D texture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct FramebufferTarget {
@@ -319,10 +319,10 @@ struct FramebufferTarget {
     layer: u32,
 }
 
-/// turbogpu change: what a cached framebuffer has attached.
+/// turbodot-wgpu change: what a cached framebuffer has attached.
 type FramebufferKey = ArrayVec<FramebufferTarget, { crate::MAX_COLOR_ATTACHMENTS }>;
 
-/// turbogpu change: framebuffer objects kept per set of attachments, so a
+/// turbodot-wgpu change: framebuffer objects kept per set of attachments, so a
 /// render pass binds one instead of re-attaching its target to the one
 /// shared `draw_fbo`.
 ///
@@ -353,7 +353,7 @@ struct CachedFramebuffer {
     draw_buffers: Option<u8>,
 }
 
-/// turbogpu change: the command buffers `Queue::submit` replayed, ever. The
+/// turbodot-wgpu change: the command buffers `Queue::submit` replayed, ever. The
 /// app's `GPU-JOBS` bench diffs it around each burst (wgpu-core records a
 /// render pass as two, which is what made a pass cost two extra GPU jobs on
 /// the OnePlus A0001 — `Queue::reset_state`).
@@ -528,7 +528,7 @@ pub struct Queue {
     temp_query_results: Mutex<Vec<u64>>,
     draw_buffer_count: AtomicU8,
     current_index_buffer: Mutex<Option<glow::Buffer>>,
-    /// turbogpu change: the vertex attribute location kept enabled on
+    /// turbodot-wgpu change: the vertex attribute location kept enabled on
     /// `zero_buffer` between a pipeline's uses of it
     /// (`queue::enable_spare_vertex_attribute`).
     spare_vertex_attribute: u32,
@@ -540,7 +540,7 @@ impl Drop for Queue {
         unsafe { self.shared.framebuffers.lock().clear(gl) };
         unsafe { gl.delete_framebuffer(self.draw_fbo) };
         unsafe { gl.delete_framebuffer(self.copy_fbo) };
-        // turbogpu change: the spare attribute reads `zero_buffer`; no enabled
+        // turbodot-wgpu change: the spare attribute reads `zero_buffer`; no enabled
         // array may name a deleted buffer.
         unsafe { gl.disable_vertex_attrib_array(self.spare_vertex_attribute) };
         unsafe { gl.delete_buffer(self.zero_buffer) };
@@ -1157,7 +1157,7 @@ enum Command {
     ResetFramebuffer {
         is_default: bool,
     },
-    /// turbogpu change: bind the kept framebuffer for these attachments
+    /// turbodot-wgpu change: bind the kept framebuffer for these attachments
     /// (`FramebufferCache`), then the same state reset as `ResetFramebuffer`.
     BindCachedFramebuffer {
         key: FramebufferKey,
@@ -1262,7 +1262,7 @@ enum Command {
     },
 }
 
-/// turbogpu change: `label` with a zero byte after it, for a GL debug call
+/// turbodot-wgpu change: `label` with a zero byte after it, for a GL debug call
 /// (`glPushDebugGroup`, `glObjectLabel`, ...). Those calls take a length,
 /// and wgpu passes the label's own, but some Adreno drivers copy the label
 /// with `strlcpy`, which reads until a zero byte whatever the length. A Rust
@@ -1278,14 +1278,14 @@ fn zero_terminated(label: &str) -> String {
     terminated
 }
 
-/// turbogpu change: the label inside a `zero_terminated` string.
+/// turbodot-wgpu change: the label inside a `zero_terminated` string.
 fn without_zero(terminated: &str) -> &str {
     terminated.strip_suffix('\0').unwrap_or(terminated)
 }
 
 #[derive(Default)]
 pub struct CommandBuffer {
-    /// turbogpu change: `zero_terminated`.
+    /// turbodot-wgpu change: `zero_terminated`.
     label: Option<String>,
     commands: Vec<Command>,
     data_bytes: Vec<u8>,

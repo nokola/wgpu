@@ -1,21 +1,26 @@
-# turbogpu's changes to wgpu-hal 30.0.1
+# turbodot-wgpu's changes to wgpu-hal 30.0.1
 
-turbogpu is the wgpu `v30.0.1` release plus the changes below, published as
-`turbogpu`, `turbogpu-core`, `turbogpu-hal` and the
-`turbogpu-core-deps-*` helpers (the crates that name wgpu-hal). All the
-changes are in the GL backend (`wgpu-hal/src/gles/`); Vulkan and the other
-backends are untouched. Every change is marked `turbogpu change` in the
-code. They were measured and seen on phones: most on the OnePlus A0001
+turbodot-wgpu is the wgpu `v30.0.1` release plus the changes below,
+published as `turbodot-wgpu`, `turbodot-wgpu-core`, `turbodot-wgpu-hal` and
+the `turbodot-wgpu-core-deps-*` helpers (the crates that name wgpu-hal). All
+the changes are in the GL backend (`wgpu-hal/src/gles/`); Vulkan and the
+other backends are untouched. Every change is marked `turbodot-wgpu change`
+in the code. They were measured and seen on phones: most on the OnePlus A0001
 (Adreno 330, GLES 3.0), the crashes on the phones each change names.
 
-To see the changes: `git log v30.0.1..` on the branch `fanrust-30.0.1` of
-`nokola/wgpu` (one commit each; the branch keeps the name it had before
-turbogpu), or `git diff v30.0.1 -- wgpu-hal`.
+To see the changes: `git log v30.0.1..` on the branch `turbodot-wgpu-30.0.1`
+of `nokola/wgpu`, a fork of wgpu (one commit each), or
+`git diff v30.0.1 -- wgpu-hal`.
 
 On a new wgpu release: a new branch from the release tag, these commits
 applied again (drop any wgpu has taken), the checks at the end run, the
 result tagged and published. Never force-push over a tagged commit: an app
 pinned to it must still build.
+
+To send a change to wgpu: each change is one commit, so a pull request
+takes that commit onto wgpu's trunk, without its `turbodot-wgpu change`
+marker. The commits that only publish turbodot-wgpu (the crates' names,
+this file, the README) stay here.
 
 ## The changes
 
@@ -123,7 +128,7 @@ pinned to it must still build.
      every other label; upstream asked only `supports_debug`, so
      `GlDebugFns::Disabled` still labelled shaders.
    - Pinned by `command.rs` tests `marker_is_followed_by_a_zero_byte` and
-     `label_round_trips_with_a_zero_byte` (`cargo test -p turbogpu-hal
+     `label_round_trips_with_a_zero_byte` (`cargo test -p turbodot-wgpu-hal
      --features gles --lib gles::`).
    - Re-check on a wgpu upgrade: `grep -n "object_label\|push_debug_group\|debug_message_insert"`
      in `src/gles/` — every call goes through `object_label` /
@@ -134,11 +139,11 @@ pinned to it must still build.
 
 ## Checking after any change here or a wgpu upgrade
 
-Run in an app that draws with turbogpu, on the new commit:
+Run in an app that draws with turbodot-wgpu, on the new commit:
 
 - PC: the app's GPU tests, and again with `WGPU_BACKEND=gl` (the GL
   backend through WGL; `hold_current` is a no-op there).
-- `cargo test -p turbogpu-hal --features gles --lib gles::`.
+- `cargo test -p turbodot-wgpu-hal --features gles --lib gles::`.
 - OnePlus A0001 (Adreno 330): a GPU fixture that draws every stage the app
   uses and reads each back; a bench of the GPU jobs each call costs, from a
   kernel trace, against the numbers before the change; a paint stroke

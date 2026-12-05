@@ -80,7 +80,7 @@ authors = ["gfx-rs developers"]
 naga = { version = "30.0.0", path = "./naga" }
 naga-test = { path = "./naga-test" }
 naga-types = { version = "30.0.0", path = "./naga-types" }
-wgpu = { package = "turbogpu", version = "30.0.1", path = "./wgpu", default-features = false, features = [
+wgpu = { package = "turbodot-wgpu", version = "30.0.1", path = "./wgpu", default-features = false, features = [
     "std",
     "serde",
     "wgsl",
@@ -92,8 +92,8 @@ wgpu = { package = "turbogpu", version = "30.0.1", path = "./wgpu", default-feat
     "angle",
     "static-dxc",
 ] }
-wgpu-core = { package = "turbogpu-core", version = "30.0.1", path = "./wgpu-core" }
-wgpu-hal = { package = "turbogpu-hal", version = "30.0.1", path = "./wgpu-hal" }
+wgpu-core = { package = "turbodot-wgpu-core", version = "30.0.1", path = "./wgpu-core" }
+wgpu-hal = { package = "turbodot-wgpu-hal", version = "30.0.1", path = "./wgpu-hal" }
 wgpu-macros = { version = "30.0.0", path = "./wgpu-macros" }
 wgpu-naga-bridge = { version = "30.0.0", path = "./wgpu-naga-bridge" }
 wgpu-test = { version = "30.0.0", path = "./tests" }
@@ -104,10 +104,10 @@ wgpu-types = { version = "30.0.0", path = "./wgpu-types", default-features = fal
 # are allowed through though.
 hlsl-snapshots = { path = "naga/hlsl-snapshots" }
 
-wgpu-core-deps-windows-linux-android = { package = "turbogpu-core-deps-windows-linux-android", version = "30.0.1", path = "./wgpu-core/platform-deps/windows-linux-android" }
-wgpu-core-deps-apple = { package = "turbogpu-core-deps-apple", version = "30.0.1", path = "./wgpu-core/platform-deps/apple" }
-wgpu-core-deps-wasm = { package = "turbogpu-core-deps-wasm", version = "30.0.1", path = "./wgpu-core/platform-deps/wasm" }
-wgpu-core-deps-emscripten = { package = "turbogpu-core-deps-emscripten", version = "30.0.1", path = "./wgpu-core/platform-deps/emscripten" }
+wgpu-core-deps-windows-linux-android = { package = "turbodot-wgpu-core-deps-windows-linux-android", version = "30.0.1", path = "./wgpu-core/platform-deps/windows-linux-android" }
+wgpu-core-deps-apple = { package = "turbodot-wgpu-core-deps-apple", version = "30.0.1", path = "./wgpu-core/platform-deps/apple" }
+wgpu-core-deps-wasm = { package = "turbodot-wgpu-core-deps-wasm", version = "30.0.1", path = "./wgpu-core/platform-deps/wasm" }
+wgpu-core-deps-emscripten = { package = "turbodot-wgpu-core-deps-emscripten", version = "30.0.1", path = "./wgpu-core/platform-deps/emscripten" }
 
 anyhow = { version = "1.0.87", default-features = false }
 approx = "0.5"
@@ -328,7 +328,7 @@ termcolor = "1.4.1"
 ndk-sys = "0.6"
 
 # These overrides allow our examples to explicitly depend on release crates.
-# No `wgpu` here: this workspace builds turbogpu, which cannot stand in for
+# No `wgpu` here: this workspace builds turbodot-wgpu, which cannot stand in for
 # a crate named `wgpu`, so those examples build on crates.io's wgpu.
 [patch.crates-io]
 env_logger = { version = "0.11", git = "https://github.com/rust-cli/env_logger.git", rev = "d550741" }

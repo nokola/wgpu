@@ -1,5 +1,5 @@
 [package]
-name = "turbogpu"
+name = "turbodot-wgpu"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
@@ -32,7 +32,7 @@ targets = [
 ignored = ["cfg_aliases"]
 
 [lib]
-# The library keeps wgpu's own name: code that takes turbogpu writes
+# The library keeps wgpu's own name: code that takes turbodot-wgpu writes
 # `use wgpu::..` as with wgpu.
 name = "wgpu"
 

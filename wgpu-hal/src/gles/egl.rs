@@ -197,7 +197,7 @@ impl EglContext {
 pub struct AdapterContext {
     glow: Mutex<ManuallyDrop<glow::Context>>,
     egl: Option<EglContext>,
-    /// turbogpu change: the thread that keeps the context current across its
+    /// turbodot-wgpu change: the thread that keeps the context current across its
     /// calls (`hold_current`), as its `hold_token`, if any. Changed with
     /// `glow` locked.
     held_by: Mutex<Option<u64>>,
@@ -267,7 +267,7 @@ impl Drop for AdapterContext {
     }
 }
 
-/// turbogpu change: this thread's identity for `AdapterContext::hold_current`,
+/// turbodot-wgpu change: this thread's identity for `AdapterContext::hold_current`,
 /// or `None` while the thread's locals are torn down (a GL object dropped
 /// from a thread-local's destructor): such a thread never holds the
 /// context and waits like any other. Not `std::thread::current()`, which
@@ -323,14 +323,14 @@ impl AdapterContext {
     /// > **Note:** Calling this function **will** still lock the [`glow::Context`] which adds an
     /// > extra safe-guard against accidental concurrent access to the context.
     ///
-    /// turbogpu change: waits, like `lock`, while another thread holds the
+    /// turbodot-wgpu change: waits, like `lock`, while another thread holds the
     /// context (`hold_current`) — present makes it current on this thread.
     pub unsafe fn get_without_egl_lock(&self) -> MappedMutexGuard<'_, glow::Context> {
         let (guard, _) = self.lock_glow();
         MutexGuard::map(guard, |glow| &mut **glow)
     }
 
-    /// turbogpu change: locks `glow` once no other thread holds the context
+    /// turbodot-wgpu change: locks `glow` once no other thread holds the context
     /// (`hold_current`); the flag says whether this thread holds it.
     #[track_caller]
     fn lock_glow(&self) -> (MutexGuard<'_, ManuallyDrop<glow::Context>>, bool) {
@@ -354,7 +354,7 @@ impl AdapterContext {
         }
     }
 
-    /// turbogpu change: blocks until no thread but this one holds the context.
+    /// turbodot-wgpu change: blocks until no thread but this one holds the context.
     /// Logs once after 250 ms (a hold is meant to last one frame) and panics
     /// after `CONTEXT_LOCK_TIMEOUT_SECS`, as a stuck `glow` lock does.
     #[track_caller]
@@ -383,7 +383,7 @@ impl AdapterContext {
     /// Obtain a lock to the EGL context and get handle to the [`glow::Context`] that can be used to
     /// do rendering.
     ///
-    /// turbogpu change: on the thread that holds the context (`hold_current`)
+    /// turbodot-wgpu change: on the thread that holds the context (`hold_current`)
     /// the context is already current and stays so: no make-current, no
     /// release. Another thread waits until the hold ends.
     #[track_caller]
@@ -410,7 +410,7 @@ impl AdapterContext {
         AdapterContextLock { glow, egl }
     }
 
-    /// turbogpu change: makes the context current on this thread until
+    /// turbodot-wgpu change: makes the context current on this thread until
     /// `release_current`, so every `lock` on this thread in between skips
     /// its make-current and release. Returns false (nothing held) when
     /// another thread holds it or there is no EGL context of our own.
@@ -440,7 +440,7 @@ impl AdapterContext {
         true
     }
 
-    /// turbogpu change: ends this thread's `hold_current` (nothing when this
+    /// turbodot-wgpu change: ends this thread's `hold_current` (nothing when this
     /// thread holds nothing): the context is released and waiting threads
     /// go on.
     pub fn release_current(&self) {
@@ -460,7 +460,7 @@ impl AdapterContext {
         self.hold_ended.notify_all();
     }
 
-    /// turbogpu change: whether this thread holds the context (`hold_current`).
+    /// turbodot-wgpu change: whether this thread holds the context (`hold_current`).
     fn is_held_here(&self) -> bool {
         let held = *self.held_by.lock();
         held.is_some() && held == hold_token()
@@ -1314,7 +1314,7 @@ impl Surface {
                 log::error!("swap_buffers failed: {e}");
                 crate::SurfaceError::Lost
             });
-        // turbogpu change: the context leaves the window's surface whether or
+        // turbodot-wgpu change: the context leaves the window's surface whether or
         // not the swap worked. A failed swap (the window destroyed under
         // the app) used to return with the context still current on this
         // thread, and the next thread to lock it panicked on eglMakeCurrent's

@@ -23,7 +23,7 @@ type ShaderStage<'a> = (
 );
 type NameBindingMap = FastHashMap<String, (super::BindingRegister, u8)>;
 
-/// turbogpu change: `glObjectLabel` with a zero byte after the label — see
+/// turbodot-wgpu change: `glObjectLabel` with a zero byte after the label — see
 /// `super::zero_terminated`. One small allocation per labelled object, only
 /// while DEBUG_FNS is on.
 #[cfg(native)]
@@ -271,7 +271,7 @@ impl super::Device {
         };
 
         let raw = unsafe { gl.create_shader(target) }.unwrap();
-        // turbogpu change: asks DEBUG_FNS like every other label (upstream
+        // turbodot-wgpu change: asks DEBUG_FNS like every other label (upstream
         // asked only `supports_debug`, so `GlDebugFns::Disabled` still
         // labelled shaders).
         #[cfg(native)]
@@ -1131,7 +1131,7 @@ impl crate::Device for super::Device {
 
     unsafe fn destroy_texture(&self, texture: super::Texture) {
         if let super::TextureInner::Texture { raw, .. } = texture.inner {
-            // turbogpu change: a kept framebuffer must not outlive the name,
+            // turbodot-wgpu change: a kept framebuffer must not outlive the name,
             // or a later texture that reuses it would be drawn through the
             // old attachment (`FramebufferCache`). Also for a texture wgpu
             // does not own: its owner may delete the name after this.

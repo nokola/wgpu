@@ -19,7 +19,7 @@ fn to_debug_str(s: &str) -> &str {
     // the string but some implementations will try to access the ptr even if the
     // length is 0.
     if s.is_empty() {
-        // turbogpu change: with the zero byte after it, like every other text
+        // turbodot-wgpu change: with the zero byte after it, like every other text
         // a debug call gets — see `super::zero_terminated`.
         super::without_zero("<empty>\0")
     } else {
@@ -27,7 +27,7 @@ fn to_debug_str(s: &str) -> &str {
     }
 }
 
-/// turbogpu change: enables vertex attribute `location` on the bound vertex
+/// turbodot-wgpu change: enables vertex attribute `location` on the bound vertex
 /// array, reading `buffer`'s first vec4 for every vertex and instance (a
 /// divisor no instance count reaches). Leaves no `ARRAY_BUFFER` bound.
 ///
@@ -102,7 +102,7 @@ impl super::Queue {
         unsafe { gl.disable(glow::BLEND) };
         unsafe { gl.disable(glow::CULL_FACE) };
         unsafe { gl.draw_buffers(&[glow::COLOR_ATTACHMENT0 + draw_buffer]) };
-        // turbogpu change: the kept framebuffer's draw-buffer record is stale
+        // turbodot-wgpu change: the kept framebuffer's draw-buffer record is stale
         // from here (`FramebufferCache::draw_buffers_already_set`).
         self.shared.framebuffers.lock().forget_draw_buffers_of_bound();
         unsafe { gl.draw_arrays(glow::TRIANGLES, 0, 3) };
@@ -119,7 +119,7 @@ impl super::Queue {
 
     unsafe fn reset_state(&self, gl: &glow::Context, first_of_submit: bool) {
         unsafe { gl.use_program(None) };
-        // turbogpu change: framebuffer 0 only at a submit's start (for state
+        // turbodot-wgpu change: framebuffer 0 only at a submit's start (for state
         // changed outside wgpu). wgpu-core records every render pass as two
         // command buffers, and on the OnePlus A0001 (Adreno 330) each bind
         // of framebuffer 0 ended a GPU job: an empty pass cost 2 jobs, a
@@ -1462,7 +1462,7 @@ impl super::Queue {
             }
             C::UnsetVertexAttribute(location) => {
                 if location == self.spare_vertex_attribute {
-                    // turbogpu change: a pipeline used the spare location;
+                    // turbodot-wgpu change: a pipeline used the spare location;
                     // it goes back to the always-enabled array.
                     unsafe {
                         enable_spare_vertex_attribute(gl, self.zero_buffer, location)

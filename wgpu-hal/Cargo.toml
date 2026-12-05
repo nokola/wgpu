@@ -1,9 +1,9 @@
 [package]
-name = "turbogpu-hal"
+name = "turbodot-wgpu-hal"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
-description = "wgpu-hal 30.0.1 with changes to its GL backend (TURBOGPU-CHANGES.md), for turbogpu"
+description = "wgpu-hal 30.0.1 with changes to its GL backend (TURBODOT-WGPU-CHANGES.md), for turbodot-wgpu"
 homepage = "https://github.com/nokola/wgpu"
 repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
@@ -41,7 +41,7 @@ unexpected_cfgs = { level = "warn", check-cfg = [
 ] }
 
 [lib]
-# The library keeps wgpu's own name: code that takes turbogpu writes
+# The library keeps wgpu's own name: code that takes turbodot-wgpu writes
 # `use wgpu_hal::..` as with wgpu.
 name = "wgpu_hal"
 

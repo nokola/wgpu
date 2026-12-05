@@ -1,9 +1,9 @@
 [package]
-name = "turbogpu-core-deps-windows-linux-android"
+name = "turbodot-wgpu-core-deps-windows-linux-android"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
-description = "Feature unification helper crate for the Windows/Linux/Android platforms, for turbogpu"
+description = "Feature unification helper crate for the Windows/Linux/Android platforms, for turbodot-wgpu"
 homepage = "https://github.com/nokola/wgpu"
 repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true

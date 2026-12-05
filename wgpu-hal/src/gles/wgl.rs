@@ -79,13 +79,13 @@ impl AdapterContext {
         AdapterContextLock { inner }
     }
 
-    /// turbogpu change: the EGL context's frame hold (egl.rs
+    /// turbodot-wgpu change: the EGL context's frame hold (egl.rs
     /// `AdapterContext::hold_current`) has no WGL twin; nothing is held.
     pub fn hold_current(&self) -> bool {
         false
     }
 
-    /// turbogpu change: see `hold_current`; nothing to release.
+    /// turbodot-wgpu change: see `hold_current`; nothing to release.
     pub fn release_current(&self) {}
 
     /// Obtain a lock to the WGL context and get handle to the [`glow::Context`] that can be used to

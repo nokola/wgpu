@@ -1054,7 +1054,7 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.18",
  "tokio",
- "turbogpu-core",
+ "turbodot-wgpu-core",
  "wgpu-types 30.0.1",
 ]
 
@@ -3128,7 +3128,7 @@ dependencies = [
  "raw-window-handle",
  "ron",
  "serde",
- "turbogpu-core",
+ "turbodot-wgpu-core",
  "wgpu-types 30.0.1",
  "winit",
 ]
@@ -4215,7 +4215,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
-name = "turbogpu"
+name = "turbodot-wgpu"
 version = "30.0.1"
 dependencies = [
  "arrayvec",
@@ -4234,8 +4234,8 @@ dependencies = [
  "raw-window-handle",
  "smallvec",
  "static_assertions",
- "turbogpu-core",
- "turbogpu-hal",
+ "turbodot-wgpu-core",
+ "turbodot-wgpu-hal",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -4243,7 +4243,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "turbogpu-core"
+name = "turbodot-wgpu-core"
 version = "30.0.1"
 dependencies = [
  "arrayvec",
@@ -4269,45 +4269,45 @@ dependencies = [
  "serde",
  "smallvec",
  "thiserror 2.0.18",
- "turbogpu-core-deps-apple",
- "turbogpu-core-deps-emscripten",
- "turbogpu-core-deps-wasm",
- "turbogpu-core-deps-windows-linux-android",
- "turbogpu-hal",
+ "turbodot-wgpu-core-deps-apple",
+ "turbodot-wgpu-core-deps-emscripten",
+ "turbodot-wgpu-core-deps-wasm",
+ "turbodot-wgpu-core-deps-windows-linux-android",
+ "turbodot-wgpu-hal",
  "wgpu-naga-bridge 30.0.1",
  "wgpu-types 30.0.1",
 ]
 
 [[package]]
-name = "turbogpu-core-deps-apple"
+name = "turbodot-wgpu-core-deps-apple"
 version = "30.0.1"
 dependencies = [
- "turbogpu-hal",
+ "turbodot-wgpu-hal",
 ]
 
 [[package]]
-name = "turbogpu-core-deps-emscripten"
+name = "turbodot-wgpu-core-deps-emscripten"
 version = "30.0.1"
 dependencies = [
- "turbogpu-hal",
+ "turbodot-wgpu-hal",
 ]
 
 [[package]]
-name = "turbogpu-core-deps-wasm"
+name = "turbodot-wgpu-core-deps-wasm"
 version = "30.0.1"
 dependencies = [
- "turbogpu-hal",
+ "turbodot-wgpu-hal",
 ]
 
 [[package]]
-name = "turbogpu-core-deps-windows-linux-android"
+name = "turbodot-wgpu-core-deps-windows-linux-android"
 version = "30.0.1"
 dependencies = [
- "turbogpu-hal",
+ "turbodot-wgpu-hal",
 ]
 
 [[package]]
-name = "turbogpu-hal"
+name = "turbodot-wgpu-hal"
 version = "30.0.1"
 dependencies = [
  "android_system_properties",
@@ -4849,7 +4849,7 @@ dependencies = [
  "serde_json",
  "termcolor",
  "tracy-client",
- "turbogpu",
+ "turbodot-wgpu",
 ]
 
 [[package]]
@@ -4858,7 +4858,7 @@ version = "0.0.0"
 dependencies = [
  "env_logger",
  "pollster",
- "turbogpu",
+ "turbodot-wgpu",
  "winit",
 ]
 
@@ -4868,7 +4868,7 @@ version = "0.0.0"
 dependencies = [
  "env_logger",
  "pollster",
- "turbogpu",
+ "turbodot-wgpu",
  "winit",
 ]
 
@@ -4999,7 +4999,7 @@ dependencies = [
  "obj",
  "png",
  "pollster",
- "turbogpu",
+ "turbodot-wgpu",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -5077,7 +5077,7 @@ dependencies = [
  "pollster",
  "serde",
  "serde_json",
- "turbogpu",
+ "turbodot-wgpu",
 ]
 
 [[package]]
@@ -5141,9 +5141,9 @@ dependencies = [
  "serde_json",
  "strum 0.28.0",
  "trybuild",
- "turbogpu",
- "turbogpu-core",
- "turbogpu-hal",
+ "turbodot-wgpu",
+ "turbodot-wgpu-core",
+ "turbodot-wgpu-hal",
  "ureq",
  "wasm-bindgen",
  "wasm-bindgen-futures",
