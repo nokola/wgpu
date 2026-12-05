@@ -20,7 +20,7 @@ be cloned out of the repository to serve as a starting point for your own projec
 You can also use [`cargo-generate`](https://github.com/cargo-generate/cargo-generate) to easily use these as a basis for your own projects.
 
 ```sh
-cargo generate gfx-rs/wgpu --branch v30
+cargo generate gfx-rs/wgpu --branch v31
 ```
 
 ## Framework Examples

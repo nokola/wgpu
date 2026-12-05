@@ -1,6 +1,6 @@
 # turbodot-wgpu
 
-turbodot-wgpu is [wgpu](https://github.com/gfx-rs/wgpu) 30.0.1 with
+turbodot-wgpu is [wgpu](https://github.com/gfx-rs/wgpu) 31.0.1 with
 changes to its GL backend, measured and seen on Android phones. It is not
 an official wgpu release: it is built from a fork of wgpu,
 [nokola/wgpu](https://github.com/nokola/wgpu), for the TurboDot engine,
@@ -23,7 +23,7 @@ in the repository.
 
 ```toml
 [dependencies]
-turbodot-wgpu = "30.0.1"
+turbodot-wgpu = "31.0.1"
 ```
 
 The library keeps wgpu's name, so code writes `use wgpu::..` as with wgpu.
@@ -32,8 +32,9 @@ own copy, and its types are not turbodot-wgpu's.
 
 ## Versions
 
-turbodot-wgpu 30.0.1 is built on wgpu 30.0.1. A later change on the same
-wgpu release raises the last number.
+turbodot-wgpu 31.0.1 is built on wgpu 31.0.1, and turbodot-wgpu 30.0.1
+on wgpu 30.0.1. A later change on the same wgpu release raises the last
+number.
 
 ## License
 

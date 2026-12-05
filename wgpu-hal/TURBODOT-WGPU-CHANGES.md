@@ -1,6 +1,6 @@
-# turbodot-wgpu's changes to wgpu-hal 30.0.1
+# turbodot-wgpu's changes to wgpu-hal 31.0.1
 
-turbodot-wgpu is the wgpu `v30.0.1` release plus the changes below,
+turbodot-wgpu is the wgpu `v31.0.1` release plus the changes below,
 published as `turbodot-wgpu`, `turbodot-wgpu-core`, `turbodot-wgpu-hal` and
 the `turbodot-wgpu-core-deps-*` helpers (the crates that name wgpu-hal). All
 the changes are in the GL backend (`wgpu-hal/src/gles/`); Vulkan and the
@@ -8,19 +8,23 @@ other backends are untouched. Every change is marked `turbodot-wgpu change`
 in the code. They were measured and seen on phones: most on the OnePlus A0001
 (Adreno 330, GLES 3.0), the crashes on the phones each change names.
 
-To see the changes: `git log v30.0.1..` on the branch `turbodot-wgpu-30.0.1`
-of `nokola/wgpu`, a fork of wgpu (one commit each), or
-`git diff v30.0.1 -- wgpu-hal`.
+To see the changes: `git diff v31.0.1 -- wgpu-hal` on the branch
+`turbodot-wgpu-31.0.1` of `nokola/wgpu`, a fork of wgpu. Each change was
+made as one commit on wgpu 30.0.1 (`git log v30.0.1..turbodot-wgpu-30.0.1`);
+wgpu 31.0.1 was merged in after, and what a change needed to fit 31 is in
+that merge commit.
 
-On a new wgpu release: a new branch from the release tag, these commits
-applied again (drop any wgpu has taken), the checks at the end run, the
-result tagged and published. Never force-push over a tagged commit: an app
-pinned to it must still build.
+On a new wgpu release: a new branch `turbodot-wgpu-<version>` from the
+last one, the release tag merged in (`git merge v<version>`), every change
+kept through the conflicts (drop any wgpu has taken), the "Re-check on a
+wgpu upgrade" items below and the checks at the end run, the result tagged
+and published. Never force-push over a tagged commit: an app pinned to it
+must still build.
 
-To send a change to wgpu: each change is one commit, so a pull request
-takes that commit onto wgpu's trunk, without its `turbodot-wgpu change`
-marker. The commits that only publish turbodot-wgpu (the crates' names,
-this file, the README) stay here.
+To send a change to wgpu: a pull request takes the change's own commit onto
+wgpu's trunk, with what the merge commits changed in it, without its
+`turbodot-wgpu change` marker. The commits that only publish turbodot-wgpu
+(the crates' names, this file, the README) stay here.
 
 ## The changes
 
@@ -42,9 +46,11 @@ this file, the README) stay here.
 
 2. **Framebuffer 0 only at a submit's start** (`queue.rs` `reset_state`).
    wgpu-core records every render pass as two command buffers, and binding
-   framebuffer 0 before each cost a GPU job on the Adreno 330.
+   framebuffer 0 before each cost a GPU job on the Adreno 330. wgpu 31
+   skips the state reset of a command buffer with no commands, so the bind
+   goes with the submit's first reset, before any command runs.
    - Assumes: no command reads or draws through a framebuffer it did not
-     bind itself. True in 30.0.1: a pass binds its own; texture copies,
+     bind itself. True in 31.0.1: a pass binds its own; texture copies,
      texture-to-buffer reads and resolves bind `copy_fbo` / `draw_fbo`.
    - Re-check on a wgpu upgrade: every `READ_FRAMEBUFFER` /
      `DRAW_FRAMEBUFFER` user in `queue.rs` binds explicitly.
@@ -53,10 +59,12 @@ this file, the README) stay here.
    `FramebufferCache::draw_buffers_already_set`, `queue.rs`
    `C::SetDrawColorBuffers`). Draw buffers are framebuffer state in GLES 3,
    recorded per kept framebuffer.
-   - Assumes: every `glDrawBuffers` outside `SetDrawColorBuffers` clears the
-     record (the one other caller, the Mesa shader-clear workaround, does),
-     and every bind of a draw framebuffer that is not a kept one clears
-     `bound_entry` (`reset_state`, `ResetFramebuffer`, `ResolveAttachment`).
+   - Assumes: every `glDrawBuffers` on a kept framebuffer outside
+     `SetDrawColorBuffers` clears the record (the one other caller, the
+     Mesa shader-clear workaround, does; present's `glDrawBuffers(BACK)`,
+     new in wgpu 31, is on framebuffer 0, never a kept one), and every bind
+     of a draw framebuffer that is not a kept one clears `bound_entry`
+     (`reset_state`, `ResetFramebuffer`, `ResolveAttachment`).
    - Re-check on a wgpu upgrade: `grep -n "draw_buffers(\|bind_framebuffer("`
      in `src/gles/` — each site must be one of the above.
 
@@ -94,7 +102,7 @@ this file, the README) stay here.
    - Assumes: nothing writes into the zero buffer (wgpu only copies out of
      it), and it is deleted only after the array is disabled (`Queue::drop`).
    - Assumes: one vertex array object for the device's life (true in
-     30.0.1: `open` creates and binds the only one).
+     31.0.1: `open` creates and binds the only one).
 
 6. **A replay counter** (`mod.rs` `COMMAND_BUFFERS_REPLAYED`): command
    buffers `Queue::submit` replayed, for a bench that counts the GPU jobs
@@ -108,7 +116,9 @@ this file, the README) stay here.
    OnePlus A0001: leave the app during a cold start and come back while it
    still boots; the first frames go to the destroyed window.
    - Now the context is released (or, when held, returned to its own
-     surface) on both paths, and the swap's error is returned after.
+     surface) whether the swap worked or not, for a plain swap and for a
+     swap with damage regions (new in wgpu 31), and the swap's error is
+     returned after.
    - Re-check on a wgpu upgrade: every `?` / `return Err` in `present`
      after its `make_current(surface)` goes through the same release.
 
