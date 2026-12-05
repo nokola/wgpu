@@ -3,7 +3,6 @@ name = "turbodot-wgpu-hal"
 version.workspace = true
 edition.workspace = true
 description = "wgpu-hal 31.0.1 with changes to its GL backend (TURBODOT-WGPU-CHANGES.md), for turbodot-wgpu"
-homepage = "https://github.com/nokola/wgpu"
 repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
 license.workspace = true

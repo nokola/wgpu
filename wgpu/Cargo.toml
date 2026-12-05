@@ -3,7 +3,6 @@ name = "turbodot-wgpu"
 version.workspace = true
 edition.workspace = true
 description = "wgpu 31.0.1 with changes to its GL backend: fewer GPU jobs a frame, and two crashes fixed, seen on Android phones"
-homepage = "https://github.com/nokola/wgpu"
 repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
 license.workspace = true

@@ -3,7 +3,6 @@ name = "turbodot-wgpu-core-deps-emscripten"
 version.workspace = true
 edition.workspace = true
 description = "Feature unification helper crate for the Emscripten platform, for turbodot-wgpu"
-homepage = "https://github.com/nokola/wgpu"
 repository = "https://github.com/nokola/wgpu"
 keywords.workspace = true
 license.workspace = true
