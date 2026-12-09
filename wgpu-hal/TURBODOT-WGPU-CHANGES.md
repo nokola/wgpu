@@ -154,6 +154,32 @@ wgpu's trunk, with what the merge commits changed in it, without its
      (`GlDebugFns::Disabled`); this change covers the builds that keep the
      names for GPU captures.
 
+9. **A map of a buffer made for reading copies only the range asked
+   for** (`device.rs` `map_buffer`). On a driver without
+   `GL_EXT_buffer_storage` (the Adreno 330's GLES 3.0) wgpu keeps a copy
+   in main memory of every buffer made for reading, and a map fills that
+   copy from the GL buffer. Upstream filled the whole copy from byte 0 at
+   every map and handed back the copy's first byte, whatever range was
+   asked for: a map of `8192..16384` read the bytes at `0..8192`, and a
+   small read of a big buffer kept across reads paid for the whole
+   buffer (about 6 ms a megabyte on the OnePlus A0001).
+   - Now the range's bytes are copied into the range's own place in the
+     copy, and the pointer handed back is the range's first byte, as
+     wgpu-core takes it (`map_buffer` in `wgpu-core/src/device/mod.rs`
+     reads `size` bytes from the pointer).
+   - Does not change: a texture read INTO a buffer at an offset other
+     than 0 still comes back wrong on the Adreno 330 with the whole
+     buffer mapped (the app's GPU fixture, `buffer_reads`): that is
+     `glReadPixels` into a pixel pack buffer at an offset, below this
+     code.
+   - Assumes: wgpu-core never reads a mapped buffer outside the range it
+     mapped (it hands out slices of that range only).
+   - Seen on the OnePlus A0001 with an app's GPU fixture: one texture
+     read into a buffer at offset 0, then a map of the read's second half
+     alone, came back wrong on 31.0.1 and right with this change.
+   - Re-check on a wgpu upgrade: `map_buffer`'s branch for
+     `map_state.data` still slices by `range`.
+
 ## Checking after any change here or a wgpu upgrade
 
 Run in an app that draws with turbodot-wgpu, on the new commit:
