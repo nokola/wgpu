@@ -13,7 +13,9 @@ and any program can use it. The changes:
 - one vertex attribute always enabled, so an older Adreno driver does not
   log every draw;
 - two crashes fixed: the context let go after a failed swap, and a zero
-  byte after every text a GL debug call gets.
+  byte after every text a GL debug call gets;
+- a map of a part of a buffer made for reading gets that part's bytes and
+  copies no more than that part (from 31.0.2).
 
 Vulkan, Metal, Direct3D 12 and WebGPU are wgpu's, unchanged. Each change,
 what it assumes and how to check it: `wgpu-hal/TURBODOT-WGPU-CHANGES.md`
@@ -23,7 +25,7 @@ in the repository.
 
 ```toml
 [dependencies]
-turbodot-wgpu = "31.0.1"
+turbodot-wgpu = "31.0.2"
 ```
 
 The library keeps wgpu's name, so code writes `use wgpu::..` as with wgpu.
@@ -32,8 +34,9 @@ own copy, and its types are not turbodot-wgpu's.
 
 ## Versions
 
-turbodot-wgpu 31.0.1 is built on wgpu 31.0.1, and turbodot-wgpu 30.0.1
-on wgpu 30.0.1. A later change on the same wgpu release raises the last
+turbodot-wgpu 31.0.1 and 31.0.2 are built on wgpu 31.0.1, and
+turbodot-wgpu 30.0.1 on wgpu 30.0.1. 31.0.2 adds one change: a map of a
+buffer made for reading copies only the range asked for. A later change on the same wgpu release raises the last
 number, a fix taken from wgpu's trunk included.
 
 ## License

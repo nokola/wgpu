@@ -177,6 +177,8 @@ wgpu's trunk, with what the merge commits changed in it, without its
    - Seen on the OnePlus A0001 with an app's GPU fixture: one texture
      read into a buffer at offset 0, then a map of the read's second half
      alone, came back wrong on 31.0.1 and right with this change.
+   - Published in turbodot-wgpu 31.0.2; changes 1 to 8 are in 31.0.1
+     too.
    - Re-check on a wgpu upgrade: `map_buffer`'s branch for
      `map_state.data` still slices by `range`.
 
