@@ -1176,8 +1176,24 @@ impl crate::Device for super::Device {
                 unsafe { gl.bind_buffer(buffer.target, Some(raw)) };
                 let mut map_state = buffer.map_state.lock();
                 let ptr = if let Some(map_read_allocation) = map_state.data.as_mut() {
-                    let slice = map_read_allocation.as_mut_slice();
-                    unsafe { self.shared.get_buffer_sub_data(gl, buffer.target, 0, slice) };
+                    // turbodot-wgpu change: only the range asked for is
+                    // copied out of the buffer, into its own place in the
+                    // copy, and the pointer handed back is the range's
+                    // first byte. Upstream copied the whole buffer from
+                    // byte 0 at every map and handed back the copy's
+                    // first byte, so a map at an offset read the bytes at
+                    // 0, and a small read of a big buffer paid for all of
+                    // it.
+                    let range_start: i32 = range
+                        .start
+                        .try_into()
+                        .expect("Buffer range invalid for GLES");
+                    let slice = &mut map_read_allocation.as_mut_slice()
+                        [range.start as usize..range.end as usize];
+                    unsafe {
+                        self.shared
+                            .get_buffer_sub_data(gl, buffer.target, range_start, slice)
+                    };
                     slice.as_mut_ptr()
                 } else {
                     map_state.offset_of_current_mapping = range.start;
