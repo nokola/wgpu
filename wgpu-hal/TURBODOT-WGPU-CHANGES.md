@@ -2,11 +2,13 @@
 
 turbodot-wgpu is the wgpu `v31.0.1` release plus the changes below,
 published as `turbodot-wgpu`, `turbodot-wgpu-core`, `turbodot-wgpu-hal` and
-the `turbodot-wgpu-core-deps-*` helpers (the crates that name wgpu-hal). All
-the changes are in the GL backend (`wgpu-hal/src/gles/`); Vulkan and the
-other backends are untouched. Every change is marked `turbodot-wgpu change`
-in the code. They were measured and seen on phones: most on the OnePlus A0001
-(Adreno 330, GLES 3.0), the crashes on the phones each change names.
+the `turbodot-wgpu-core-deps-*` helpers (the crates that name wgpu-hal).
+Changes 1 to 9 are in the GL backend (`wgpu-hal/src/gles/`), change 10 in
+the Direct3D 12 backend (`wgpu-hal/src/dx12/`); Vulkan and the other
+backends are untouched. Every change is marked `turbodot-wgpu change` in
+the code. The GL changes were measured and seen on phones: most on the
+OnePlus A0001 (Adreno 330, GLES 3.0), the crashes on the phones each change
+names. Change 10 was seen on a Windows 11 PC.
 
 To see the changes: `git diff v31.0.1 -- wgpu-hal` on the branch
 `turbodot-wgpu-31.0.1` of `nokola/wgpu`, a fork of wgpu. Each change was
@@ -182,9 +184,44 @@ wgpu's trunk, with what the merge commits changed in it, without its
    - Re-check on a wgpu upgrade: `map_buffer`'s branch for
      `map_state.data` still slices by `range`.
 
+10. **A window's own Direct3D 12 swapchain is not scaled**
+    (`dx12/mod.rs`, where `CreateSwapChainForHwnd` is called:
+    `DXGI_SCALING_NONE`). Upstream makes every swapchain with
+    `DXGI_SCALING_STRETCH`: while a window is already another size than
+    the last frame presented, Windows stretches that frame over the
+    window. In a fast resize by the mouse a frame is one resize step
+    behind for a few milliseconds at a time, and everything in the window
+    showed a few pixels wider or narrower for that time (a 260 px side
+    bar jumped by about 5 px).
+    - Now that frame stays at its own size from the window's top left
+      corner; what does not fit is cut off, and what it does not cover
+      shows the swapchain's background color until the next frame.
+    - The background color is black unless the app sets it: get the
+      swapchain from the surface (`Surface::as_hal`, then
+      `dx12::Surface::swap_chain`) and call
+      `IDXGISwapChain1::SetBackgroundColor`. It takes effect with the
+      next present.
+    - Does not change: swapchains made for a DirectComposition visual, a
+      surface handle or a `SwapChainPanel` keep the stretch (DXGI allows
+      no other scaling there), and so does the Vulkan backend's DXGI
+      swapchain (`vulkan/swapchain/dxgi.rs`).
+    - Seen on a Windows 11 PC (RTX 4070) in a TurboDot program, by eye:
+      with the stretch the side bar jumped in a fast resize by the right
+      edge; with this change it holds still and only the strip the window
+      grows by shows the background color for a frame. Tried and dropped:
+      a DirectComposition visual, whose swapchain is empty from its resize
+      to its next frame (the whole window flashed).
+    - Re-check on a wgpu upgrade: the `SurfaceTarget::WndHandle` arm
+      still overrides `Scaling` after `swap_chain_descriptor` built the
+      description.
+
 ## Checking after any change here or a wgpu upgrade
 
 Run in an app that draws with turbodot-wgpu, on the new commit:
+
+- Windows PC, Direct3D 12 (change 10): resize the app's window fast by
+  its right edge; nothing in it changes width, and the strip the window
+  grows by shows the background color the app set.
 
 - PC: the app's GPU tests, and again with `WGPU_BACKEND=gl` (the GL
   backend through WGL; `hold_current` is a no-op there).
