@@ -1,7 +1,8 @@
 # turbodot-wgpu
 
 turbodot-wgpu is [wgpu](https://github.com/gfx-rs/wgpu) 31.0.1 with
-changes to its GL backend, measured and seen on Android phones. It is not
+changes to its GL backend, measured and seen on Android phones, and one
+to its Direct3D 12 backend. It is not
 an official wgpu release: it is built from a fork of wgpu,
 [nokola/wgpu](https://github.com/nokola/wgpu), for the TurboDot engine,
 and any program can use it. The changes:
@@ -15,9 +16,12 @@ and any program can use it. The changes:
 - two crashes fixed: the context let go after a failed swap, and a zero
   byte after every text a GL debug call gets;
 - a map of a part of a buffer made for reading gets that part's bytes and
-  copies no more than that part (from 31.0.2).
+  copies no more than that part (from 31.0.2);
+- on Direct3D 12 a window's last frame is not stretched while the window
+  is resized: it keeps its size, and the app may set the color of what it
+  does not cover (from 31.0.3).
 
-Vulkan, Metal, Direct3D 12 and WebGPU are wgpu's, unchanged. Each change,
+Vulkan, Metal and WebGPU are wgpu's, unchanged. Each change,
 what it assumes and how to check it: `wgpu-hal/TURBODOT-WGPU-CHANGES.md`
 in the repository.
 
@@ -25,7 +29,7 @@ in the repository.
 
 ```toml
 [dependencies]
-turbodot-wgpu = "31.0.2"
+turbodot-wgpu = "31.0.3"
 ```
 
 The library keeps wgpu's name, so code writes `use wgpu::..` as with wgpu.
@@ -34,9 +38,11 @@ own copy, and its types are not turbodot-wgpu's.
 
 ## Versions
 
-turbodot-wgpu 31.0.1 and 31.0.2 are built on wgpu 31.0.1, and
+turbodot-wgpu 31.0.1 to 31.0.3 are built on wgpu 31.0.1, and
 turbodot-wgpu 30.0.1 on wgpu 30.0.1. 31.0.2 adds one change: a map of a
-buffer made for reading copies only the range asked for. A later change on the same wgpu release raises the last
+buffer made for reading copies only the range asked for. 31.0.3 adds one:
+a window's own Direct3D 12 swapchain is not scaled. A later change on the
+same wgpu release raises the last
 number, a fix taken from wgpu's trunk included.
 
 ## License

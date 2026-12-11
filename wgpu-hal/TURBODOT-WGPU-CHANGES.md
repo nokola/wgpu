@@ -211,6 +211,7 @@ wgpu's trunk, with what the merge commits changed in it, without its
       grows by shows the background color for a frame. Tried and dropped:
       a DirectComposition visual, whose swapchain is empty from its resize
       to its next frame (the whole window flashed).
+    - Published in turbodot-wgpu 31.0.3.
     - Re-check on a wgpu upgrade: the `SurfaceTarget::WndHandle` arm
       still overrides `Scaling` after `swap_chain_descriptor` built the
       description.
