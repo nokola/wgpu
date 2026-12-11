@@ -1217,6 +1217,22 @@ impl crate::Surface for Surface {
                     }
                     SurfaceTarget::WndHandle(hwnd) => {
                         profiling::scope!("IDXGIFactory2::CreateSwapChainForHwnd");
+                        // turbodot-wgpu change: a window's own swapchain is
+                        // not scaled (upstream: stretched). While a window is
+                        // resized, its last frame stays at its own size from
+                        // the window's top left corner until the next frame
+                        // is presented, and what it does not cover shows the
+                        // swapchain's background color
+                        // (`IDXGISwapChain1::SetBackgroundColor`, black
+                        // unless the app sets it). Stretched, a frame one
+                        // resize step behind showed everything a few pixels
+                        // wider or narrower for that time. The swapchains
+                        // made for a visual above keep the stretch: DXGI
+                        // allows no other scaling there.
+                        let desc = Dxgi::DXGI_SWAP_CHAIN_DESC1 {
+                            Scaling: Dxgi::DXGI_SCALING_NONE,
+                            ..desc
+                        };
                         unsafe {
                             self.factory.CreateSwapChainForHwnd(
                                 &device.present_queue,
