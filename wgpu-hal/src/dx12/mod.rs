@@ -1179,13 +1179,25 @@ impl crate::Surface for Surface {
                 raw
             }
             None => {
-                let desc = auxil::dxgi::swapchain::swap_chain_descriptor(
-                    non_srgb_format,
-                    config.extent,
-                    swap_chain_buffer,
-                    auxil::dxgi::conv::map_acomposite_alpha_mode(config.composite_alpha_mode),
-                    flags,
-                );
+                // turbodot-wgpu change: a picture of the swapchain keeps its
+                // pixels while the others take their turn (upstream:
+                // `FLIP_DISCARD`, which leaves them undefined). An app that
+                // knows which picture it was handed (the resource behind the
+                // texture) repaints only what changed since it last drew into
+                // that one, with `LoadOp::DontCare`, which on this backend
+                // leaves the pixels as they are. `LoadOp::Load` clears a
+                // surface's texture first: wgpu-core counts it as never
+                // written at each acquire.
+                let desc = Dxgi::DXGI_SWAP_CHAIN_DESC1 {
+                    SwapEffect: Dxgi::DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
+                    ..auxil::dxgi::swapchain::swap_chain_descriptor(
+                        non_srgb_format,
+                        config.extent,
+                        swap_chain_buffer,
+                        auxil::dxgi::conv::map_acomposite_alpha_mode(config.composite_alpha_mode),
+                        flags,
+                    )
+                };
                 let swap_chain1 = match self.target {
                     SurfaceTarget::Visual(_)
                     | SurfaceTarget::VisualFromWndHandle { .. }
@@ -1494,7 +1506,7 @@ impl crate::Queue for Queue {
         &self,
         surface: &Surface,
         _texture: Texture,
-        _damage_rects: &[wgt::Rect<u32>],
+        damage_rects: &[wgt::Rect<u32>],
     ) -> Result<(), crate::SurfaceError> {
         let mut swapchain = surface.swap_chain.write();
         let sc = swapchain.as_mut().unwrap();
@@ -1514,10 +1526,37 @@ impl crate::Queue for Queue {
                 .ok()
                 .into_device_result("Present(RESTART)")?;
         } else {
-            profiling::scope!("IDXGISwapchain3::Present");
-            unsafe { sc.raw.Present(interval, flags) }
+            profiling::scope!("IDXGISwapchain3::Present1");
+            // turbodot-wgpu change: Windows is told which parts changed
+            // since the last present (upstream ignores them), so that it
+            // composes only those again. None = the whole picture, and so is
+            // a present that waits for no screen refresh: a frame may be
+            // skipped there, and its parts with it.
+            let size = sc.size;
+            let damage_rects = if interval == 0 { &[] } else { damage_rects };
+            let mut dirty: Vec<Foundation::RECT> = damage_rects
+                .iter()
+                .map(|rect| Foundation::RECT {
+                    left: rect.x.min(size.width) as i32,
+                    top: rect.y.min(size.height) as i32,
+                    right: rect.x.saturating_add(rect.w).min(size.width) as i32,
+                    bottom: rect.y.saturating_add(rect.h).min(size.height) as i32,
+                })
+                .filter(|rect| rect.right > rect.left && rect.bottom > rect.top)
+                .collect();
+            let parameters = Dxgi::DXGI_PRESENT_PARAMETERS {
+                DirtyRectsCount: dirty.len() as u32,
+                pDirtyRects: if dirty.is_empty() {
+                    core::ptr::null_mut()
+                } else {
+                    dirty.as_mut_ptr()
+                },
+                pScrollRect: core::ptr::null_mut(),
+                pScrollOffset: core::ptr::null_mut(),
+            };
+            unsafe { sc.raw.Present1(interval, flags, &parameters) }
                 .ok()
-                .into_device_result("Present")?;
+                .into_device_result("Present1")?;
         }
         sc.pending_present_count += 1;
 
