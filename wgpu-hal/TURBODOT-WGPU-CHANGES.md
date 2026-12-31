@@ -3,12 +3,12 @@
 turbodot-wgpu is the wgpu `v31.0.1` release plus the changes below,
 published as `turbodot-wgpu`, `turbodot-wgpu-core`, `turbodot-wgpu-hal` and
 the `turbodot-wgpu-core-deps-*` helpers (the crates that name wgpu-hal).
-Changes 1 to 9 are in the GL backend (`wgpu-hal/src/gles/`), change 10 in
-the Direct3D 12 backend (`wgpu-hal/src/dx12/`); Vulkan and the other
-backends are untouched. Every change is marked `turbodot-wgpu change` in
-the code. The GL changes were measured and seen on phones: most on the
+Changes 1 to 9 are in the GL backend (`wgpu-hal/src/gles/`), changes 10 and
+11 in the Direct3D 12 backend (`wgpu-hal/src/dx12/`); Vulkan and the other
+backends are wgpu's, with fixes from its trunk ("Taken from wgpu's trunk"
+below). Every change is marked `turbodot-wgpu change` in the code. The GL changes were measured and seen on phones: most on the
 OnePlus A0001 (Adreno 330, GLES 3.0), the crashes on the phones each change
-names. Change 10 was seen on a Windows 11 PC.
+names. Changes 10 and 11 were seen on a Windows 11 PC.
 
 To see the changes: `git diff v31.0.1 -- wgpu-hal` on the branch
 `turbodot-wgpu-31.0.1` of `nokola/wgpu`, a fork of wgpu. Each change was
@@ -216,6 +216,56 @@ wgpu's trunk, with what the merge commits changed in it, without its
       still overrides `Scaling` after `swap_chain_descriptor` built the
       description.
 
+11. **A Direct3D 12 window's pictures keep their pixels, and Windows is
+    told which parts changed** (`dx12/mod.rs`, where the swapchain is made:
+    `DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL`; and `present`: `Present1` with
+    dirty rectangles). Upstream makes the swapchain with `FLIP_DISCARD`,
+    which leaves a picture undefined once it was shown, and ignores the
+    rectangles of `Queue::present_with_damage` on this backend.
+    - An app that repaints only what changed needs both: it knows what the
+      picture it was handed shows, paints the parts that differ, and
+      Windows composes only the parts that changed on the screen. A ring
+      that turns in a 3840x2088 window: 0.05 ms of the GPU a frame, not
+      2.0 (RTX 4070 at rest clocks).
+    - How an app does it: begin the pass with `LoadOp::DontCare`, which
+      does nothing on this backend, and paint with a scissor. NOT with
+      `LoadOp::Load`: wgpu-core counts a surface's texture as never written
+      at each acquire, and clears it first. Tell one picture from another by
+      its resource (`Texture::as_hal`, `raw_resource`), for example with
+      `SetPrivateData`. Ask the swapchain for `FLIP_SEQUENTIAL` first
+      (`GetDesc1`): another wgpu makes no promise.
+    - The rectangles are left out where the present waits for no screen
+      refresh (`Immediate`, `Mailbox`): a frame may be skipped there.
+    - An app that paints every pixel of every frame sees no difference.
+    - Does not change: the Vulkan backend's DXGI swapchain
+      (`vulkan/swapchain/dxgi.rs`).
+    - Published in turbodot-wgpu 31.0.4.
+    - Re-check on a wgpu upgrade: `SwapEffect` is still overridden after
+      `swap_chain_descriptor`; `LoadOp::DontCare` still records neither a
+      clear nor a discard (`dx12/command.rs`, `begin_render_pass`); and no
+      `D3D12_RESOURCE_BARRIER` with a discard flag reaches a surface's
+      texture. TurboDot's test
+      `a_window_painted_by_its_changed_parts_shows_each_frame` fails when one
+      of them changed.
+
+## Taken from wgpu's trunk
+
+Fixes that no release has yet, each its own commit with the one it was
+picked from (`git log --grep "cherry picked"`), in turbodot-wgpu 31.0.4. The
+next merge of a release or of trunk brings them again: take wgpu's side.
+Trunk as a whole needs a `naga` and a `wgpu-types` that are not published.
+
+- Vulkan: a swapchain is made again when NVIDIA answers
+  `VK_SUBOPTIMAL_KHR` (#11338); the device is not lost when making a
+  swapchain answers that (#11337); a wait for the next picture that takes
+  too long is a timeout, not a lost device (#11000).
+- GL: immediates are set again after a pipeline switch (#11567); depth
+  textures are made with `NEAREST` filtering (#11231); a resolve takes the
+  whole picture whatever the scissor (#11205); a window's format with 8 bits
+  a channel comes first (#10981).
+- Direct3D 12: messages of the debug layer are no longer dropped (#11225).
+- All: locks in `Queue::write_staging_buffer` are let go in order (#11500).
+
 ## Checking after any change here or a wgpu upgrade
 
 Run in an app that draws with turbodot-wgpu, on the new commit:
@@ -223,6 +273,9 @@ Run in an app that draws with turbodot-wgpu, on the new commit:
 - Windows PC, Direct3D 12 (change 10): resize the app's window fast by
   its right edge; nothing in it changes width, and the strip the window
   grows by shows the background color the app set.
+- Windows PC, Direct3D 12 (change 11): in the Storvald repository,
+  `cargo test -p turbodot --lib -- --include-ignored a_window_painted_by`,
+  with this wgpu patched in.
 
 - PC: the app's GPU tests, and again with `WGPU_BACKEND=gl` (the GL
   backend through WGL; `hold_current` is a no-op there).
