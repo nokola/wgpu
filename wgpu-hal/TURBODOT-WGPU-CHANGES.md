@@ -282,6 +282,9 @@ wgpu's trunk, with what the merge commits changed in it, without its
       which one number changes takes 3.4 ms of the GPU a frame, not 6.9, and a
       frame with nothing new 0.2, not 4.2. No wrong pixel at 8 stops of random
       changes, nor in 24 pictures taken while the page moved.
+    - Galaxy S24 (Adreno 750, 231 MHz, 122 frames a second), made to draw with
+      OpenGL: about 90 thousand GPU clocks a frame for that number, not 160, and
+      40 for nothing new, not 90. No wrong pixel in the same two checks.
     - WGL, the web and Metal are as upstream.
     - Published in turbodot-wgpu 31.0.5.
     - Re-check on a wgpu upgrade: nothing draws to the window between the swap
