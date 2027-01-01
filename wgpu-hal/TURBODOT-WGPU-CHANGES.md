@@ -4,11 +4,12 @@ turbodot-wgpu is the wgpu `v31.0.1` release plus the changes below,
 published as `turbodot-wgpu`, `turbodot-wgpu-core`, `turbodot-wgpu-hal` and
 the `turbodot-wgpu-core-deps-*` helpers (the crates that name wgpu-hal).
 Changes 1 to 9 are in the GL backend (`wgpu-hal/src/gles/`), changes 10 and
-11 in the Direct3D 12 backend (`wgpu-hal/src/dx12/`); Vulkan and the other
-backends are wgpu's, with fixes from its trunk ("Taken from wgpu's trunk"
-below). Every change is marked `turbodot-wgpu change` in the code. The GL changes were measured and seen on phones: most on the
+11 in the Direct3D 12 backend (`wgpu-hal/src/dx12/`), change 12 in every
+backend that draws into windows, in wgpu-core and in wgpu. The rest is wgpu's,
+with fixes from its trunk ("Taken from wgpu's trunk" below). Every change is marked `turbodot-wgpu change` in the code. The GL changes were measured and seen on phones: most on the
 OnePlus A0001 (Adreno 330, GLES 3.0), the crashes on the phones each change
-names. Changes 10 and 11 were seen on a Windows 11 PC.
+names. Changes 10 and 11 were seen on a Windows 11 PC, change 12 on that PC
+(Direct3D 12, Vulkan, OpenGL) and on the OnePlus; on Metal it was only built.
 
 To see the changes: `git diff v31.0.1 -- wgpu-hal` on the branch
 `turbodot-wgpu-31.0.1` of `nokola/wgpu`, a fork of wgpu. Each change was
@@ -222,18 +223,11 @@ wgpu's trunk, with what the merge commits changed in it, without its
     dirty rectangles). Upstream makes the swapchain with `FLIP_DISCARD`,
     which leaves a picture undefined once it was shown, and ignores the
     rectangles of `Queue::present_with_damage` on this backend.
-    - An app that repaints only what changed needs both: it knows what the
-      picture it was handed shows, paints the parts that differ, and
-      Windows composes only the parts that changed on the screen. A ring
+    - An app that repaints only what changed needs both: it is told which
+      frame the picture it was handed shows (change 12), paints the parts that
+      differ, and Windows composes only the parts that changed on the screen. A ring
       that turns in a 3840x2088 window: 0.05 ms of the GPU a frame, not
       2.0 (RTX 4070 at rest clocks).
-    - How an app does it: begin the pass with `LoadOp::DontCare`, which
-      does nothing on this backend, and paint with a scissor. NOT with
-      `LoadOp::Load`: wgpu-core counts a surface's texture as never written
-      at each acquire, and clears it first. Tell one picture from another by
-      its resource (`Texture::as_hal`, `raw_resource`), for example with
-      `SetPrivateData`. Ask the swapchain for `FLIP_SEQUENTIAL` first
-      (`GetDesc1`): another wgpu makes no promise.
     - The rectangles are left out where the present waits for no screen
       refresh (`Immediate`, `Mailbox`): a frame may be skipped there.
     - An app that paints every pixel of every frame sees no difference.
@@ -241,12 +235,33 @@ wgpu's trunk, with what the merge commits changed in it, without its
       (`vulkan/swapchain/dxgi.rs`).
     - Published in turbodot-wgpu 31.0.4.
     - Re-check on a wgpu upgrade: `SwapEffect` is still overridden after
-      `swap_chain_descriptor`; `LoadOp::DontCare` still records neither a
-      clear nor a discard (`dx12/command.rs`, `begin_render_pass`); and no
-      `D3D12_RESOURCE_BARRIER` with a discard flag reaches a surface's
-      texture. TurboDot's test
-      `a_window_painted_by_its_changed_parts_shows_each_frame` fails when one
-      of them changed.
+      `swap_chain_descriptor`, and no `D3D12_RESOURCE_BARRIER` with a
+      discard flag reaches a surface's texture.
+12. **A window's picture says how old it is** (`SurfaceTexture::age`;
+   `wgpu-hal/src/picture_ages.rs`, `acquire_texture` and `present` of each
+   backend, `wgpu-core/src/present.rs`). 1 is the picture presented last, 2 the
+   one before; 0 when nobody knows what it shows. Upstream says nothing, and
+   clears a window's picture that a pass begins with `LoadOp::Load`.
+    - An app that repaints only what changed compares its frame with the one
+      of that age, begins the pass with `LoadOp::Load`, and paints the parts
+      that differ. With an age of 0, `Load` clears as upstream.
+    - Direct3D 12 and Vulkan count by the picture's index. Vulkan's swapchain is
+      made with `clipped(false)`, or the driver may drop what another window
+      covers.
+    - GL draws each frame into one renderbuffer and copies it to the window at
+      the present: the age is 1 after the first frame. On the web it is 0.
+    - Metal counts by the texture a layer hands out. Apple does not promise in
+      writing that it keeps its pixels between two frames; Flutter repaints its
+      changed parts on the same assumption.
+    - A present that fails makes every age 0, and so does `configure`.
+    - wgpu-core takes a picture with an age as written, and in the state
+      `PRESENT`: out of `UNINITIALIZED` Vulkan may throw its pixels away.
+    - Vulkan's DXGI swapchain (`vulkan/swapchain/dxgi.rs`) says 0.
+    - Published in turbodot-wgpu 31.0.5.
+    - Re-check on a wgpu upgrade: a new backend or swapchain says an age or 0;
+      every early return of a `present` leaves the ages unknown. TurboDot's three
+      tests `.._window_painted_by_its_changed_parts_shows_each_frame` fail when a
+      picture is cleared, or a wrong age said.
 
 ## Taken from wgpu's trunk
 
@@ -273,9 +288,10 @@ Run in an app that draws with turbodot-wgpu, on the new commit:
 - Windows PC, Direct3D 12 (change 10): resize the app's window fast by
   its right edge; nothing in it changes width, and the strip the window
   grows by shows the background color the app set.
-- Windows PC, Direct3D 12 (change 11): in the Storvald repository,
-  `cargo test -p turbodot --lib -- --include-ignored a_window_painted_by`,
-  with this wgpu patched in.
+- Windows PC (changes 11 and 12): in the Storvald repository,
+  `cargo test -p turbodot --lib -- --include-ignored painted_by_its_changed`,
+  with this wgpu patched in: Direct3D 12, Vulkan and OpenGL.
+- `cargo test -p turbodot-wgpu-hal --features gles --lib picture_ages`.
 
 - PC: the app's GPU tests, and again with `WGPU_BACKEND=gl` (the GL
   backend through WGL; `hold_current` is a no-op there).
