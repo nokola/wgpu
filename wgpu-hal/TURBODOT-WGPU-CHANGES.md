@@ -262,6 +262,30 @@ wgpu's trunk, with what the merge commits changed in it, without its
       every early return of a `present` leaves the ages unknown. TurboDot's three
       tests `.._window_painted_by_its_changed_parts_shows_each_frame` fail when a
       picture is cleared, or a wrong age said.
+13. **GL over EGL copies only the part of a window that changed**
+   (`gles/window_damage.rs`; `part_to_write` and `present` in `gles/egl.rs`;
+   `is_partial_update_faulty` in `gles/adapter.rs`). Upstream draws a frame
+   into a renderbuffer and copies all of it to the window at each present.
+    - Needs `EGL_KHR_partial_update`, and an app that names what changed
+      (`Queue::present_with_damage`). EGL says how many presents ago the
+      window's back buffer was shown; the surface keeps where the last three
+      frames changed, names one rectangle around all since then
+      (`eglSetDamageRegionKHR`) and copies that.
+    - All of it is copied as upstream: in the first frame after `configure`,
+      when a frame since then named nothing, when the age is unknown or over 4,
+      and from half of the window on.
+    - Off on two GPU families, Adreno 3xx and Mali-T: their drivers list the
+      extension, and in Firefox and Flutter the window flashed (Firefox bugs
+      1695771, 1680087, 1707815; flutter/flutter 105093 and 123353, where
+      Flutter gave it up for GL).
+    - OnePlus A0001 (Adreno 330, 330 MHz), with the list left out: a page on
+      which one number changes takes 3.4 ms of the GPU a frame, not 6.9, and a
+      frame with nothing new 0.2, not 4.2. No wrong pixel at 8 stops of random
+      changes, nor in 24 pictures taken while the page moved.
+    - WGL, the web and Metal are as upstream.
+    - Published in turbodot-wgpu 31.0.5.
+    - Re-check on a wgpu upgrade: nothing draws to the window between the swap
+      and `part_to_write`, and the one copy writes every pixel of the part.
 
 ## Taken from wgpu's trunk
 
@@ -292,6 +316,9 @@ Run in an app that draws with turbodot-wgpu, on the new commit:
   `cargo test -p turbodot --lib -- --include-ignored painted_by_its_changed`,
   with this wgpu patched in: Direct3D 12, Vulkan and OpenGL.
 - `cargo test -p turbodot-wgpu-hal --features gles --lib picture_ages`.
+- A phone that is not on the list of change 13: pictures of an app that
+  repaints only what changed, at rest and while it moves, each against the same
+  page painted whole.
 
 - PC: the app's GPU tests, and again with `WGPU_BACKEND=gl` (the GL
   backend through WGL; `hold_current` is a no-op there).
