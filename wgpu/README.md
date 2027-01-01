@@ -24,9 +24,12 @@ and any program can use it. The changes:
   `Queue::present_with_damage` tells Windows which parts changed: an app can
   repaint only those (from 31.0.4);
 - nine fixes from wgpu's trunk that no wgpu release has yet, three of them
-  for Vulkan (from 31.0.4).
+  for Vulkan (from 31.0.4);
+- `SurfaceTexture::age` says how many presents ago a window's picture was
+  shown, on Direct3D 12, Vulkan, OpenGL and Metal, and `LoadOp::Load` keeps its
+  pixels: an app can repaint only what changed since (from 31.0.5).
 
-Metal and WebGPU are wgpu's, unchanged. Each change,
+WebGPU is wgpu's, unchanged. Each change,
 what it assumes and how to check it: `wgpu-hal/TURBODOT-WGPU-CHANGES.md`
 in the repository.
 
@@ -34,7 +37,7 @@ in the repository.
 
 ```toml
 [dependencies]
-turbodot-wgpu = "31.0.4"
+turbodot-wgpu = "31.0.5"
 ```
 
 The library keeps wgpu's name, so code writes `use wgpu::..` as with wgpu.
@@ -43,12 +46,12 @@ own copy, and its types are not turbodot-wgpu's.
 
 ## Versions
 
-turbodot-wgpu 31.0.1 to 31.0.4 are built on wgpu 31.0.1, and
+turbodot-wgpu 31.0.1 to 31.0.5 are built on wgpu 31.0.1, and
 turbodot-wgpu 30.0.1 on wgpu 30.0.1. 31.0.2 adds one change: a map of a
 buffer made for reading copies only the range asked for. 31.0.3 adds one:
 a window's own Direct3D 12 swapchain is not scaled. 31.0.4 adds one, a
 Direct3D 12 window's pictures keep their pixels, and nine fixes from wgpu's
-trunk. A later change on the
+trunk. 31.0.5 adds one: a window's picture says how old it is. A later change on the
 same wgpu release raises the last
 number, a fix taken from wgpu's trunk included.
 
