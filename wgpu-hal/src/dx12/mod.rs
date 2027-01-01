@@ -310,6 +310,7 @@ struct SwapChain {
     format: wgt::TextureFormat,
     size: wgt::Extent3d,
     restart_pending: bool,
+    ages: crate::picture_ages::PictureAges,
 }
 
 pub struct Surface {
@@ -1380,6 +1381,7 @@ impl crate::Surface for Surface {
             format: config.format,
             size: config.extent,
             restart_pending: true,
+            ages: Default::default(),
         });
 
         Ok(())
@@ -1441,6 +1443,7 @@ impl crate::Surface for Surface {
         Ok(crate::AcquiredSurfaceTexture {
             texture,
             suboptimal: false,
+            age: sc.ages.acquire(index),
         })
     }
     unsafe fn discard_texture(&self, _texture: Texture) {
@@ -1514,6 +1517,10 @@ impl crate::Queue for Queue {
 
         let (interval, flags) = auxil::dxgi::swapchain::present_flags(sc.present_mode);
 
+        // turbodot-wgpu change: a present that fails leaves no age behind.
+        let index = unsafe { sc.raw.GetCurrentBackBufferIndex() } as usize;
+        let mut ages = core::mem::take(&mut sc.ages);
+
         if sc.restart_pending {
             sc.restart_pending = false;
 
@@ -1559,6 +1566,8 @@ impl crate::Queue for Queue {
                 .into_device_result("Present1")?;
         }
         sc.pending_present_count += 1;
+        ages.present(index);
+        sc.ages = ages;
 
         Ok(())
     }

@@ -685,6 +685,7 @@ impl CoreTlas {
 pub struct CoreSurfaceOutputDetail {
     wgpu_surface: Arc<wgc::instance::Surface>,
     error_sink: ErrorSink,
+    age: u32,
 }
 
 impl fmt::Debug for CoreSurfaceOutputDetail {
@@ -3134,29 +3135,33 @@ impl dispatch::SurfaceInterface for CoreSurface {
             ErrorSink::new()
         };
 
-        let output_detail = CoreSurfaceOutputDetail {
-            wgpu_surface: self.wgpu_surface.clone(),
-            error_sink,
-        }
-        .into();
+        let output_detail = |age: u32| {
+            CoreSurfaceOutputDetail {
+                wgpu_surface: self.wgpu_surface.clone(),
+                error_sink,
+                age,
+            }
+            .into()
+        };
 
         match self.wgpu_surface.get_current_texture() {
             Ok(wgc::present::SurfaceOutput {
                 status,
                 texture: texture_id,
+                age,
             }) => {
                 let data = texture_id
                     .map(|wgpu_texture| CoreTexture { wgpu_texture })
                     .map(Into::into);
 
-                (data, status, output_detail)
+                (data, status, output_detail(age))
             }
             Err(err) => {
                 let error_sink = self.configured_device.lock();
                 match error_sink.as_ref() {
                     Some(error_sink) => {
                         error_sink.handle_error_nolabel(err, "Surface::get_current_texture_view");
-                        (None, crate::SurfaceStatus::Validation, output_detail)
+                        (None, crate::SurfaceStatus::Validation, output_detail(0))
                     }
                     None => handle_error_fatal(err, "Surface::get_current_texture_view"),
                 }
@@ -3182,6 +3187,10 @@ impl dispatch::SurfaceOutputDetailInterface for CoreSurfaceOutputDetail {
                 .error_sink
                 .handle_error_nolabel(err, "Surface::release_texture"),
         }
+    }
+
+    fn age(&self) -> u32 {
+        self.age
     }
 }
 

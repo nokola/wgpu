@@ -689,6 +689,7 @@ pub struct Surface {
     render_layer: Mutex<Retained<CAMetalLayer>>,
     swapchain_format: RwLock<Option<wgt::TextureFormat>>,
     extent: RwLock<wgt::Extent3d>,
+    pictures: Mutex<LayerPictures>,
     /// Whether the hosting window has been visible at some point, see `acquire_texture`.
     #[cfg(target_os = "macos")]
     has_been_visible: atomic::AtomicBool,
@@ -696,6 +697,16 @@ pub struct Surface {
 
 unsafe impl Send for Surface {}
 unsafe impl Sync for Surface {}
+
+/// turbodot-wgpu change: the textures a layer hands out in turn, for the age of
+/// each (`AcquiredSurfaceTexture::age`).
+#[derive(Debug, Default)]
+struct LayerPictures {
+    /// Each at the index `ages` knows it by. Held, so that none of another
+    /// texture comes to lie at its address.
+    textures: Vec<Retained<ProtocolObject<dyn MTLTexture>>>,
+    ages: crate::picture_ages::PictureAges,
+}
 
 #[derive(Debug)]
 pub struct SurfaceTexture {
@@ -848,7 +859,7 @@ impl crate::Queue for Queue {
     }
     unsafe fn present(
         &self,
-        _surface: &Surface,
+        surface: &Surface,
         texture: SurfaceTexture,
         _damage_rects: &[wgt::Rect<u32>],
     ) -> Result<(), crate::SurfaceError> {
@@ -870,6 +881,9 @@ impl crate::Queue for Queue {
                 texture.drawable.present();
             }
         });
+        // turbodot-wgpu change: the layer hands this texture out again, with its
+        // pixels.
+        surface.pictures.lock().present(&texture.texture.raw);
         Ok(())
     }
 

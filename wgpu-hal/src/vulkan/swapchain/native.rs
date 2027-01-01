@@ -238,7 +238,11 @@ impl Surface for NativeSurface {
             .pre_transform(vk::SurfaceTransformFlagsKHR::IDENTITY)
             .composite_alpha(conv::map_composite_alpha_mode(config.composite_alpha_mode))
             .present_mode(conv::map_present_mode(config.present_mode))
-            .clipped(true)
+            // turbodot-wgpu change: a picture keeps all of its pixels (upstream:
+            // the driver may leave out those another window covers), so that an
+            // app can paint the parts that changed alone
+            // (`AcquiredSurfaceTexture::age`).
+            .clipped(false)
             .old_swapchain(old_swapchain);
 
         let mut format_list_info = vk::ImageFormatListCreateInfo::default();
@@ -340,6 +344,7 @@ impl Surface for NativeSurface {
             present_semaphores,
             next_present_time: None,
             next_present_chain: None,
+            ages: Default::default(),
         }))
     }
 
@@ -422,6 +427,7 @@ pub(crate) struct NativeSwapchain {
     /// Set only through
     /// [`Surface::set_next_present_chain()`](crate::vulkan::Surface::set_next_present_chain).
     next_present_chain: Option<PnextChain>,
+    ages: crate::picture_ages::PictureAges,
 }
 
 impl Drop for NativeSwapchain {
@@ -636,6 +642,7 @@ impl Swapchain for NativeSwapchain {
         Ok(crate::AcquiredSurfaceTexture {
             texture,
             suboptimal,
+            age: self.ages.acquire(index as usize),
         })
     }
 
@@ -718,6 +725,8 @@ impl Swapchain for NativeSwapchain {
             vk_info.p_next = unsafe { chain.splice_into(vk_info.p_next) };
         }
 
+        // turbodot-wgpu change: a present that fails leaves no age behind.
+        let mut ages = core::mem::take(&mut self.ages);
         let suboptimal = {
             profiling::scope!("vkQueuePresentKHR");
             unsafe { self.functor.queue_present(queue.raw, &vk_info) }.map_err(|error| {
@@ -738,6 +747,8 @@ impl Swapchain for NativeSwapchain {
             #[cfg(not(target_os = "android"))]
             log::debug!("Suboptimal present of frame {}", texture.index);
         }
+        ages.present(texture.index as usize);
+        self.ages = ages;
         Ok(())
     }
 

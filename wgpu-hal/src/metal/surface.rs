@@ -9,7 +9,7 @@ use objc2::{
 use objc2_core_foundation::{CFString, CGSize};
 use objc2_core_graphics::CGColorSpace;
 use objc2_foundation::NSObjectProtocol;
-use objc2_metal::MTLTextureType;
+use objc2_metal::{MTLTexture, MTLTextureType};
 use objc2_quartz_core::{CAMetalDrawable, CAMetalLayer};
 use wgpu_sync::{Lazy, Mutex, RwLock};
 
@@ -32,12 +32,44 @@ fn hosting_window(
     None
 }
 
+impl super::LayerPictures {
+    /// The most textures a layer hands out in turn.
+    const MOST: usize = 3;
+
+    /// The index of `texture` among those the layer handed out, where it is one.
+    fn index_of(&self, texture: &ProtocolObject<dyn MTLTexture>) -> Option<usize> {
+        self.textures
+            .iter()
+            .position(|known| core::ptr::eq(&**known, texture))
+    }
+
+    /// Hands out `texture`. Returns its age.
+    fn acquire(&mut self, texture: &Retained<ProtocolObject<dyn MTLTexture>>) -> u32 {
+        if let Some(index) = self.index_of(texture) {
+            return self.ages.acquire(index);
+        }
+        // More than the layer has: it made them anew.
+        if self.textures.len() >= Self::MOST {
+            *self = Default::default();
+        }
+        self.textures.push(texture.clone());
+        0
+    }
+
+    pub(super) fn present(&mut self, texture: &ProtocolObject<dyn MTLTexture>) {
+        if let Some(index) = self.index_of(texture) {
+            self.ages.present(index);
+        }
+    }
+}
+
 impl super::Surface {
     pub fn new(layer: Retained<CAMetalLayer>) -> Self {
         Self {
             render_layer: Mutex::new(layer),
             swapchain_format: RwLock::new(None),
             extent: RwLock::new(wgt::Extent3d::default()),
+            pictures: Mutex::new(Default::default()),
             #[cfg(target_os = "macos")]
             has_been_visible: wgpu_sync::atomic::AtomicBool::new(false),
         }
@@ -257,6 +289,8 @@ impl crate::Surface for super::Surface {
         let caps = &device.shared.private_texture_format_caps;
         *self.swapchain_format.write() = Some(config.format);
         *self.extent.write() = config.extent;
+        // turbodot-wgpu change: the layer may make its textures anew.
+        *self.pictures.lock() = Default::default();
 
         let render_layer = self.render_layer.lock();
         // Metal forbids creating alternate-format views of framebuffer-only textures.
@@ -357,6 +391,7 @@ impl crate::Surface for super::Surface {
 
     unsafe fn unconfigure(&self, _device: &super::Device) {
         *self.swapchain_format.write() = None;
+        *self.pictures.lock() = Default::default();
     }
 
     unsafe fn acquire_texture(
@@ -403,6 +438,7 @@ impl crate::Surface for super::Surface {
             None => return Err(crate::SurfaceError::Timeout),
         };
 
+        let age = self.pictures.lock().acquire(&texture);
         let swapchain_format = self.swapchain_format.read().unwrap();
         let extent = self.extent.read();
         let suf_texture = super::SurfaceTexture {
@@ -427,6 +463,7 @@ impl crate::Surface for super::Surface {
         Ok(crate::AcquiredSurfaceTexture {
             texture: suf_texture,
             suboptimal: false,
+            age,
         })
     }
 

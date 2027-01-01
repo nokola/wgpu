@@ -1145,6 +1145,7 @@ impl Swapchain for DxgiSwapchain {
         Ok(crate::AcquiredSurfaceTexture {
             texture,
             suboptimal: false,
+            age: 0,
         })
     }
 

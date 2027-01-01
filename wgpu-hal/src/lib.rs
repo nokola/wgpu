@@ -277,6 +277,7 @@ pub mod api {
 }
 
 mod dynamic;
+mod picture_ages;
 #[cfg(feature = "validation_canary")]
 mod validation_canary;
 
@@ -2391,6 +2392,10 @@ pub struct AcquiredSurfaceTexture<A: Api> {
     /// the surface properties exactly, but can still be used to present
     /// to the surface successfully.
     pub suboptimal: bool,
+    /// turbodot-wgpu change: how many presents ago this texture was presented:
+    /// 1 for the one presented last. It still holds those pixels, and is in
+    /// [`wgt::TextureUses::PRESENT`]. 0 when nobody knows what it holds.
+    pub age: u32,
 }
 
 /// An open connection to a device and a queue.

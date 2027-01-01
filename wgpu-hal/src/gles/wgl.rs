@@ -749,6 +749,9 @@ pub struct Swapchain {
     format_desc: super::TextureFormatDesc,
     #[allow(unused)]
     sample_type: wgt::TextureSampleType,
+    /// Of `renderbuffer` alone: every frame is drawn into it, and presenting
+    /// copies it.
+    ages: crate::picture_ages::PictureAges,
 }
 
 pub struct Surface {
@@ -768,8 +771,8 @@ impl Surface {
         context: &AdapterContext,
         _damage_rects: &[wgt::Rect<u32>],
     ) -> Result<(), crate::SurfaceError> {
-        let swapchain = self.swapchain.read();
-        let sc = swapchain.as_ref().unwrap();
+        let mut swapchain = self.swapchain.write();
+        let sc = swapchain.as_mut().unwrap();
         let dc = unsafe { Gdi::GetDC(Some(self.window)) };
         if dc.is_invalid() {
             log::error!(
@@ -828,6 +831,8 @@ impl Surface {
             log::error!("unable to swap buffers: {e}");
             return Err(crate::SurfaceError::Other("unable to swap buffers"));
         }
+        // turbodot-wgpu change: an early return above leaves the age unknown.
+        sc.ages.present(0);
 
         Ok(())
     }
@@ -937,6 +942,7 @@ impl crate::Surface for Surface {
             format: config.format,
             format_desc,
             sample_type: wgt::TextureSampleType::Float { filterable: false },
+            ages: Default::default(),
         });
 
         Ok(())
@@ -957,8 +963,8 @@ impl crate::Surface for Surface {
         _timeout_ms: Option<Duration>,
         _fence: &super::Fence,
     ) -> Result<crate::AcquiredSurfaceTexture<super::Api>, crate::SurfaceError> {
-        let swapchain = self.swapchain.read();
-        let sc = swapchain.as_ref().unwrap();
+        let mut swapchain = self.swapchain.write();
+        let sc = swapchain.as_mut().unwrap();
         let texture = super::Texture {
             inner: super::TextureInner::Renderbuffer {
                 raw: sc.renderbuffer,
@@ -977,6 +983,7 @@ impl crate::Surface for Surface {
         Ok(crate::AcquiredSurfaceTexture {
             texture,
             suboptimal: false,
+            age: sc.ages.acquire(0),
         })
     }
     unsafe fn discard_texture(&self, _texture: super::Texture) {}

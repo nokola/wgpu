@@ -156,6 +156,8 @@ impl WebGpuError for ConfigureSurfaceError {
 pub struct SurfaceOutput<T = Arc<resource::Texture>> {
     pub status: Status,
     pub texture: Option<T>,
+    /// As [`hal::AcquiredSurfaceTexture::age`]; 0 without a texture.
+    pub age: u32,
 }
 
 impl Surface {
@@ -186,7 +188,7 @@ impl Surface {
         };
 
         let suf = self.raw(device.backend()).unwrap();
-        let (texture, status) = match unsafe {
+        let (texture, status, age) = match unsafe {
             suf.acquire_texture(
                 Some(core::time::Duration::from_millis(FRAME_TIMEOUT_MS as u64)),
                 device.fence.as_ref(),
@@ -250,17 +252,26 @@ impl Surface {
                     resource::TextureClearMode::Surface {
                         clear_view: ManuallyDrop::new(clear_view),
                     },
-                    true,
+                    // turbodot-wgpu change: one that holds an earlier frame is
+                    // not cleared by a `LoadOp::Load`.
+                    ast.age == 0,
                     None,
                 );
 
                 let texture = Arc::new(texture);
 
+                // turbodot-wgpu change: out of `UNINITIALIZED` a backend may throw
+                // the pixels away.
+                let usage = if ast.age == 0 {
+                    wgt::TextureUses::UNINITIALIZED
+                } else {
+                    wgt::TextureUses::PRESENT
+                };
                 device
                     .trackers
                     .lock()
                     .textures
-                    .insert_single(&texture, wgt::TextureUses::UNINITIALIZED);
+                    .insert_single(&texture, usage);
 
                 if present.acquired_texture.is_some() {
                     return Err(SurfaceError::AlreadyAcquired);
@@ -272,7 +283,7 @@ impl Surface {
                 } else {
                     Status::Good
                 };
-                (Some(texture), status)
+                (Some(texture), status, ast.age)
             }
             Err(err) => (
                 None,
@@ -289,10 +300,15 @@ impl Surface {
                         Status::Lost
                     }
                 },
+                0,
             ),
         };
 
-        Ok(SurfaceOutput { status, texture })
+        Ok(SurfaceOutput {
+            status,
+            texture,
+            age,
+        })
     }
 
     pub fn present(self: &Arc<Self>) -> Result<Status, SurfaceError> {

@@ -705,6 +705,10 @@ pub trait SurfaceInterface: CommonTraits {
 pub trait SurfaceOutputDetailInterface: CommonTraits {
     fn texture_discard(&self);
     fn texture_release(&self);
+    /// turbodot-wgpu change: as [`crate::SurfaceTexture::age`].
+    fn age(&self) -> u32 {
+        0
+    }
 }
 
 pub trait QueueWriteBufferInterface: CommonTraits {

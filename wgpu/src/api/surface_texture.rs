@@ -19,6 +19,18 @@ static_assertions::assert_impl_all!(SurfaceTexture: Send, Sync);
 crate::cmp::impl_eq_ord_hash_proxy!(SurfaceTexture => .texture.inner);
 
 impl SurfaceTexture {
+    /// turbodot-wgpu change: how many presents ago this picture of the surface
+    /// was presented. 1 is the one presented last; 2 or 3 is usual, as a window's
+    /// pictures take turns. It still holds the pixels of that frame: begin the
+    /// pass with [`LoadOp::Load`] and paint the parts that changed since.
+    ///
+    /// Returns 0 when nobody knows what it holds: a surface's first frames, the
+    /// ones after a [`Surface::configure`], and a backend that does not say.
+    /// Paint all of it then ([`LoadOp::Load`] clears it).
+    pub fn age(&self) -> u32 {
+        self.detail.age()
+    }
+
     #[cfg(custom)]
     /// Returns custom implementation of SurfaceTexture (if custom backend and is internally T)
     pub fn as_custom<T: crate::custom::SurfaceOutputDetailInterface>(&self) -> Option<&T> {
