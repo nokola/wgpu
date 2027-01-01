@@ -59,6 +59,16 @@ type EglSwapBuffersWithDamageFun = unsafe extern "system" fn(
     n_rects: ffi::c_int,
 ) -> ffi::c_uint;
 
+/// turbodot-wgpu change: `EGL_KHR_partial_update`, which also brings the age of a
+/// window's back buffer.
+const EGL_BUFFER_AGE_KHR: khronos_egl::Int = 0x313D;
+type EglSetDamageRegionFun = unsafe extern "system" fn(
+    display: *const ffi::c_void,
+    surface: *const ffi::c_void,
+    rects: *const ffi::c_int,
+    n_rects: ffi::c_int,
+) -> ffi::c_uint;
+
 unsafe extern "system" fn egl_debug_proc(
     error: khronos_egl::Enum,
     command_raw: *const ffi::c_char,
@@ -511,6 +521,7 @@ struct Inner {
     /// Method by which the framebuffer should support srgb
     srgb_kind: SrgbFrameBufferKind,
     swap_buffers_with_damage: Option<EglSwapBuffersWithDamageFun>,
+    set_damage_region: Option<EglSetDamageRegionFun>,
 }
 
 #[cfg(send_sync)]
@@ -611,6 +622,20 @@ impl Inner {
             log::debug!("\tEGL surface: +swap_buffers_with_damage");
         } else {
             log::debug!("\tEGL surface: -swap_buffers_with_damage");
+        }
+
+        let set_damage_region = if display_extensions.contains("EGL_KHR_partial_update") {
+            egl.get_proc_address("eglSetDamageRegionKHR")
+        } else {
+            None
+        }
+        .map(|address| unsafe {
+            core::mem::transmute::<extern "system" fn(), EglSetDamageRegionFun>(address)
+        });
+        if set_damage_region.is_some() {
+            log::debug!("\tEGL surface: +partial_update");
+        } else {
+            log::debug!("\tEGL surface: -partial_update");
         }
 
         if log::max_level() >= log::LevelFilter::Trace {
@@ -830,6 +855,7 @@ impl Inner {
             config,
             srgb_kind,
             swap_buffers_with_damage,
+            set_damage_region,
         })
     }
 }
@@ -1186,6 +1212,7 @@ impl crate::Instance for Instance {
             swapchain: RwLock::new(None),
             srgb_kind: inner.srgb_kind,
             swap_buffers_with_damage: inner.swap_buffers_with_damage,
+            set_damage_region: inner.set_damage_region,
         })
     }
 
@@ -1302,6 +1329,10 @@ pub struct Swapchain {
     /// Of `renderbuffer` alone: every frame is drawn into it, and presenting
     /// copies it.
     ages: crate::picture_ages::PictureAges,
+    damage: super::window_damage::WindowDamage,
+    /// `None` where the driver has none, or a faulty one
+    /// (`Workarounds::WRITE_WHOLE_WINDOW`).
+    set_damage_region: Option<EglSetDamageRegionFun>,
 }
 
 #[derive(Debug)]
@@ -1314,6 +1345,7 @@ pub struct Surface {
     swapchain: RwLock<Option<Swapchain>>,
     srgb_kind: SrgbFrameBufferKind,
     swap_buffers_with_damage: Option<EglSwapBuffersWithDamageFun>,
+    set_damage_region: Option<EglSetDamageRegionFun>,
 }
 
 unsafe impl Send for Surface {}
@@ -1358,19 +1390,31 @@ impl Surface {
             unsafe { gl.disable(glow::FRAMEBUFFER_SRGB) };
         }
 
+        // turbodot-wgpu change: the part that the window's back buffer does not
+        // show yet, where EGL takes one.
+        let part = self.part_to_write(sc, damage_rects).unwrap_or(wgt::Rect {
+            x: 0,
+            y: 0,
+            w: sc.extent.width,
+            h: sc.extent.height,
+        });
+        let (left, top) = (part.x as i32, part.y as i32);
+        let (right, bottom) = (left + part.w as i32, top + part.h as i32);
+        let height = sc.extent.height as i32;
+
         // Note the Y-flipping here. GL's presentation is not flipped,
         // but main rendering is. Therefore, we Y-flip the output positions
         // in the shader, and also this blit.
         unsafe {
             gl.blit_framebuffer(
-                0,
-                sc.extent.height as i32,
-                sc.extent.width as i32,
-                0,
-                0,
-                0,
-                sc.extent.width as i32,
-                sc.extent.height as i32,
+                left,
+                bottom,
+                right,
+                top,
+                left,
+                height - bottom,
+                right,
+                height - top,
                 glow::COLOR_BUFFER_BIT,
                 glow::NEAREST,
             )
@@ -1422,8 +1466,14 @@ impl Surface {
         };
         // turbodot-wgpu change: a present that fails leaves no age behind.
         match &swapped {
-            Ok(()) => sc.ages.present(0),
-            Err(_) => sc.ages.forget(),
+            Ok(()) => {
+                sc.ages.present(0);
+                sc.damage.present(damage_rects);
+            }
+            Err(_) => {
+                sc.ages.forget();
+                sc.damage.forget();
+            }
         }
         // turbodot-wgpu change: the context leaves the window's surface whether or
         // not the swap worked. A failed swap (the window destroyed under
@@ -1444,6 +1494,47 @@ impl Surface {
             })?;
 
         swapped
+    }
+
+    /// turbodot-wgpu change: the part of the window's back buffer to write so that
+    /// it shows the frame being presented, in which `damage_rects` changed. EGL has
+    /// heard of it: a GPU that draws in tiles loads and stores that alone.
+    ///
+    /// Gotcha: needs the window's surface current, and nothing drawn to it since
+    /// the last swap. Every pixel of the part must be written then.
+    ///
+    /// Returns `None` when all of it is to be written: EGL cannot say how old the
+    /// buffer is, or takes no part.
+    fn part_to_write(
+        &self,
+        sc: &Swapchain,
+        damage_rects: &[wgt::Rect<u32>],
+    ) -> Option<wgt::Rect<u32>> {
+        let set_damage_region = sc.set_damage_region?;
+        // Asked in every frame: EGL takes a part only once it was asked.
+        let age = self
+            .egl
+            .instance
+            .query_surface(self.egl.display, sc.surface, EGL_BUFFER_AGE_KHR)
+            .ok()?;
+        let size = (sc.extent.width, sc.extent.height);
+        let part = sc.damage.part_to_write(age, damage_rects, size)?;
+        // EGL uses a bottom-left origin.
+        let rect = [
+            part.x as ffi::c_int,
+            (sc.extent.height - part.y - part.h) as ffi::c_int,
+            part.w as ffi::c_int,
+            part.h as ffi::c_int,
+        ];
+        let is_taken = unsafe {
+            set_damage_region(
+                self.egl.display.as_ptr(),
+                sc.surface.as_ptr(),
+                rect.as_ptr(),
+                1,
+            )
+        };
+        (is_taken != khronos_egl::FALSE).then_some(part)
     }
 
     unsafe fn unconfigure_impl(
@@ -1674,6 +1765,13 @@ impl crate::Surface for Surface {
             format_desc,
             sample_type: wgt::TextureSampleType::Float { filterable: false },
             ages: Default::default(),
+            damage: Default::default(),
+            set_damage_region: self.set_damage_region.filter(|_| {
+                !device
+                    .shared
+                    .workarounds
+                    .contains(super::Workarounds::WRITE_WHOLE_WINDOW)
+            }),
         });
 
         Ok(())

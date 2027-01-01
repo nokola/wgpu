@@ -100,6 +100,8 @@ mod emscripten;
 
 mod fence;
 mod queue;
+#[cfg(all(not(webgl), any(test, not(windows), windows_angle)))]
+mod window_damage;
 
 #[cfg(webgl)]
 mod web;
@@ -270,6 +272,9 @@ bitflags::bitflags! {
         const MESA_I915_SRGB_SHADER_CLEAR = 1 << 0;
         /// Buffer map must emulated because it is not supported natively
         const EMULATE_BUFFER_MAP = 1 << 1;
+        /// turbodot-wgpu change: the driver lists `EGL_KHR_partial_update`, and the
+        /// window flashes where it is used (`adapter::is_partial_update_faulty`).
+        const WRITE_WHOLE_WINDOW = 1 << 2;
     }
 }
 

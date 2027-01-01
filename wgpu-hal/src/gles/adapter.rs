@@ -968,6 +968,11 @@ impl super::Adapter {
             workarounds.set(super::Workarounds::MESA_I915_SRGB_SHADER_CLEAR, true);
         }
 
+        workarounds.set(
+            super::Workarounds::WRITE_WHOLE_WINDOW,
+            is_partial_update_faulty(&r),
+        );
+
         let downlevel_defaults = wgt::DownlevelLimits {};
         let max_samples = unsafe { gl.get_parameter_i32(glow::MAX_SAMPLES) };
 
@@ -1493,9 +1498,44 @@ unsafe impl Sync for super::Adapter {}
 #[cfg(send_sync)]
 unsafe impl Send for super::Adapter {}
 
+/// turbodot-wgpu change: whether the GPU called `renderer`, in small letters, is of
+/// a family whose drivers show wrong pixels where only a part of a window is
+/// written (`Workarounds::WRITE_WHOLE_WINDOW`).
+///
+/// Needed because nothing else tells: EGL lists the extension and takes each call.
+/// Firefox leaves it alone on the same two families (bugs 1695771, 1680087 and
+/// 1707815: green or white rectangles that flash as the page moves).
+///
+/// Gotcha: it works on some of them. A OnePlus A0001 (Adreno 330) showed no wrong
+/// pixel.
+fn is_partial_update_faulty(renderer: &str) -> bool {
+    ["adreno (tm) 3", "mali-t"]
+        .iter()
+        .any(|family| renderer.contains(family))
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::Adapter;
+
+    #[test]
+    fn two_gpu_families_write_the_whole_window() {
+        for (renderer, is_faulty) in [
+            ("adreno (tm) 330", true),
+            ("adreno (tm) 306", true),
+            ("mali-t830", true),
+            ("adreno (tm) 430", false),
+            ("adreno (tm) 630", false),
+            ("mali-g72", false),
+            ("powervr rogue ge8320", false),
+        ] {
+            assert_eq!(
+                super::is_partial_update_faulty(renderer),
+                is_faulty,
+                "{renderer}"
+            );
+        }
+    }
 
     #[test]
     fn test_version_parse() {
